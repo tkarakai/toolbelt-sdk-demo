@@ -40,6 +40,9 @@ page it would open.
 Lifecycle's Defer switch simulates an unsafe operation. Preparation reports a reason until
 you turn it off, allowing authors to inspect the host's deferred-upgrade behavior. The
 handoff counter is harmless: it counts an event rather than focusing an external app.
+Lifecycle also shows **Sandbox mode**: on when ToolBelt runs the plugin with `TOOLBELT_SANDBOX=1`
+(a sandboxed development profile, the browser preview), when plugins must use fakes. SDK Explorer
+reads the variable directly, so it works with its pinned SDK, and uses only fixtures either way.
 
 ## Develop and verify
 

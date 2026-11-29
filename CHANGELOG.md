@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The Lifecycle tab shows **Sandbox mode**: on when ToolBelt runs SDK Explorer with `TOOLBELT_SANDBOX=1` (a sandboxed plugin development profile or the browser preview), off otherwise.
 
 ## 0.6.0 — 2026-11-29
 - Requires ToolBelt 0.11.0 (SDK 0.8.0).
