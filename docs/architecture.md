@@ -91,6 +91,15 @@ first, at most eight. Agents' events are handled as the person's. `onOpen`/`onCl
 instance; the Instances card lists them, and a closed Actions copy drops its draft and tip. Drafts
 (the New item dialog) and the tip are kept per instance, items per plugin.
 
+Approval previews: `onPreview` (`actionsPreview`) describes an agent's run of the actions declared
+`preview: true` before the person allows it, reading state only. Raise priority, Add note, Clear note
+and Delete mark the row pane's fields (or the whole row) as a change, an addition or a removal; Add
+three's marks name rows that don't exist yet, so they carry text and are listed under the prose.
+The Approval previews card's actions show each fallback: a decline with a reason, an answer after
+3 s (`slowPreviewMs`; ToolBelt waits 2 s and shows `describe`) and `null`. Running those only counts
+the run. The row pane's Priority field is declared `agent: false` with a `describe` pointing to Raise
+priority; Title and Note stay open to agents, and ToolBelt marks the fields an agent fills.
+
 Preparation normally returns ready. The Defer switch makes it return `ready: false` with
 a readable reason, demonstrating a safe retry boundary without external work. Shutdown
 persists the counter and has no external resource to stop.
@@ -158,4 +167,4 @@ scenario must remain safe with disposable resources.
 
 Follow the [release procedure](releases.md). Local builds create files only; merging a validated release PR authorizes CI publication. Published bytes are immutable; corrections require a new version.
 
-SDK Explorer requires ToolBelt 0.10.0 or newer (plugin protocol 3, SDK 0.7.0).
+SDK Explorer requires ToolBelt 0.11.0 or newer (plugin protocol 3, SDK 0.8.0).

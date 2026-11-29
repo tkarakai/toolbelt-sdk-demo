@@ -37,7 +37,7 @@ try {
     type: "hello",
     protocol: 3,
     plugin: { id: m.id },
-    host: { name: "Clean package check", version: "0.10.0" },
+    host: { name: "Clean package check", version: "0.11.0" },
     capabilities: [...m.capabilities.required, ...m.capabilities.optional],
   });
   let ids = 0;
@@ -56,7 +56,8 @@ try {
     agentView = false,
     floatingPanel = false,
     agentData = false,
-    navigated = false;
+    navigated = false,
+    previewed = false;
   const results = new Map<string, { handled: boolean; error?: string; data?: unknown }>();
   let addId = "", goId = "";
   const surfaces = m.screens.length + 2;
@@ -72,7 +73,8 @@ try {
       const msg = JSON.parse(line);
       // Protocol 3: declarations (views, actions, forms) arrive in hello; every event gets a result.
       if (msg.type === "hello")
-        declared = msg.protocol === 3 && "screen:views" in (msg.declarations?.views ?? {}) && msg.declarations?.actions?.["add-item"]?.effect === "write" && msg.declarations?.forms?.["item-pane"]?.effect === "write";
+        declared = msg.protocol === 3 && "screen:views" in (msg.declarations?.views ?? {}) && msg.declarations?.actions?.["add-item"]?.effect === "write" && msg.declarations?.forms?.["item-pane"]?.effect === "write" &&
+          msg.declarations?.actions?.["item-raise"]?.preview === true && msg.declarations?.forms?.["item-pane"]?.fields?.priority?.agent === false;
       if (msg.type === "ready") {
         ready = true;
         for (const s of m.screens)
@@ -97,6 +99,8 @@ try {
           // An agent's write returns the new item's id; navigation is tagged with its event.
           addId = event("screen:actions", agent, "add-item", { rowId: "effects" });
           goId = event("screen:actions", "person", "go-views", { rowId: "results" });
+          // An approval preview: prose and a change mark on the row pane's Priority field.
+          send({ type: "preview", id: "preview-raise", surface: "screen:actions", instance: agent, name: "item-raise", payload: { rowId: "i1" }, origin: "agent", agent: "Package check" });
           event("screen:lifecycle", "person", "defer");
           send({ type: "prepare", requestId: "blocked", reason: "upgrade" });
         }
@@ -109,6 +113,8 @@ try {
         results.set(msg.id, msg);
         if (msg.id === addId && msg.handled && typeof (msg.data as { id?: unknown })?.id === "string") agentData = true;
       }
+      if (msg.type === "preview" && msg.id === "preview-raise")
+        previewed = String(msg.text).startsWith("Raises **Water the fixture plant**") && msg.marks?.[0]?.kind === "change" && msg.marks[0].field === "priority" && msg.marks[0].to === "High";
       if (msg.type === "navigate" && msg.event === goId && msg.screen === "views") navigated = true;
       if (msg.type === "prepared" && msg.requestId === "blocked") {
         if (msg.ready) throw Error("Expected deferral");
@@ -134,12 +140,13 @@ try {
     !floatingPanel ||
     !agentData ||
     !navigated ||
+    !previewed ||
     results.size !== ids ||
     [...results.values()].some((r) => r.error)
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, tagged navigation, views in an agent instance, redeclaration, all screens/quick/floating (bar to panel), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, tagged navigation, views in an agent instance, redeclaration, all screens/quick/floating (bar to panel), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });
