@@ -40,8 +40,9 @@ The SDK performs the protocol 3 handshake, sending the declarations (views, acti
 sends them again after `start` if they changed, and reports readiness.
 Startup creates the managed data directory, reads the counter and the saved label kinds from
 `demo.json`, obtains
-negotiated host capabilities and loads the text fixture through `payload()`. Package-root
-and payload information are shown by the Lifecycle scenario.
+negotiated host capabilities, records whether `TOOLBELT_SANDBOX` is `1` (sandbox mode) and loads
+the text fixture through `payload()`. Package-root, payload and sandbox information are shown by the
+Lifecycle scenario.
 
 Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen:actions`, `screen:forms`,
 `screen:output`, `screen:lifecycle`, `quick` and `floating`. Event handlers update fixture state and
