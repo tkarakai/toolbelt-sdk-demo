@@ -38,7 +38,7 @@ export const ACTIONS={
  // Actions: one of every effect, a split button, a draft dialog, rows with a pane, results.
  'toggle-tip':{effect:'view',describe:'Shows or hides a tip in this instance only'},
  'add-item':{effect:'write',describe:'Adds a fixture item and returns its id'},
- 'add-three':{effect:'write',describe:'Adds three fixture items and returns their ids'},
+ 'add-three':{effect:'write',describe:'Adds three fixture items and returns their ids',preview:true},
  'new-item':{effect:'view',describe:'Opens the New item dialog in this instance'},
  'save-item':{effect:'write',describe:'Adds the dialog’s item and returns its id'},
  'open-guide':{effect:'external',describe:'Says which page of the SDK guide it would open; opens nothing'},
@@ -50,7 +50,14 @@ export const ACTIONS={
  'item-rename':{effect:'write',describe:'Renames the item to the text given'},
  'item-copy':{effect:'view',describe:'Copies the item’s title'},
  'item-copy-id':{effect:'view',describe:'Copies the item’s id'},
- 'item-delete':{effect:'destructive'},
+ 'item-delete':{effect:'destructive',preview:true},
+ // Approval previews (`onPreview`): marks on the pane's fields, and every way a preview falls back.
+ 'item-raise':{effect:'write',describe:'Raises the item’s priority one step (Low → Normal → High)',preview:true},
+ 'item-add-note':{effect:'write',describe:'Gives an item without a note the fixture note “A fixture note.”',preview:true},
+ 'item-clear-note':{effect:'write',describe:'Clears the item’s note',preview:true},
+ 'preview-decline':{effect:'write',describe:'Counts a run in the Approval previews card; its preview declines with a reason',preview:true},
+ 'preview-slow':{effect:'write',describe:'Counts a run in the Approval previews card. Its preview takes 3 s, so ToolBelt shows this line instead',preview:true},
+ 'preview-none':{effect:'write',describe:'Counts a run in the Approval previews card. Its preview returns null, so ToolBelt shows this line',preview:true},
  'items-done':{effect:'write'},
  'go-views':{effect:'view',describe:'Shows the Views tab with an overdue task selected'},
  'fail-on-purpose':{effect:'view',describe:'Fails with an error; nothing changes'},
@@ -76,8 +83,8 @@ export const FORMS={
  'dialog-form':{effect:'view'},
  /** The New item dialog's draft, per instance until Save. */
  'item-draft':{effect:'view'},
- /** A fixture item's row pane: each field saves as it changes. */
- 'item-pane':{effect:'write'},
+ /** A fixture item's row pane: each field saves as it changes. Priority is the person's: agents use Raise priority. */
+ 'item-pane':{effect:'write',fields:{priority:{agent:false,describe:'Use Raise priority (item-raise), which shows a preview before you allow it.'}}},
  'floating-form':{effect:'write'},
 } satisfies Record<string,FormDeclaration>;
 

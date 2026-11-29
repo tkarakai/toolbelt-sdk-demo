@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Requires ToolBelt 0.11.0 (SDK 0.8.0).
+- Approval previews: before you allow an AI agent's change on the Actions tab, ToolBelt shows what SDK Explorer says it does, and **View details** marks it. New row actions show each kind of mark: Raise priority (the drawer's Priority changes, Normal → High), Add note (the Note added) and Clear note (the Note removed); Delete marks the whole row, and Add three lists the rows it would add under the text. A new Approval previews card has actions that decline with a reason, answer too late (after 3 s, so ToolBelt shows the action's description) and describe nothing. Describing never changes anything.
+- A fixture item's Priority in the drawer is yours: agents see it as person only and use Raise priority instead. They can still fill Title and Note, and ToolBelt marks each field they fill.
 
 ## 0.5.0 — 2026-11-28
 - Requires ToolBelt 0.10.0: SDK Explorer speaks plugin protocol 3 with SDK 0.7.0, declares every action and form with what it does, and lets AI agents act on it (`agent.access: act`) as well as read it. Everything an agent can do here is harmless: the data is fixtures in memory and the demo counter, and the external action only says what it would open.

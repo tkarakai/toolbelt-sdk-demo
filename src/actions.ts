@@ -2,8 +2,12 @@
 // text (`input`), a draft dialog (a `view` form) and rows edited in their pane (a `write` form), results
 // (`data`, an error, not handled), navigation from an action, and panels showing the last events
 // (id, origin, instance, outcome) and the open instances (`onOpen`/`onClose` for each one).
+// Approval previews: row actions whose `onPreview` marks a pane field as a change, an addition or
+// a removal, or the whole row; Add three's marks point at rows not on screen yet (listed under the
+// text); and a card of actions that decline, answer too late (the 2 s timeout) or return null.
+// The pane's Priority field is the person's (`agent: false`): agents use Raise priority.
 // Every item is an in-memory fixture: nothing leaves the plugin.
-import {PERSON,type Action,type Context,type EventInfo,type EventResult,type Node,type Origin,type Row,type View} from '@toolbelt/sdk';
+import {PERSON,type Action,type Context,type EventInfo,type EventResult,type Node,type Origin,type PreviewResult,type Row,type View} from '@toolbelt/sdk';
 
 export type Priority='low'|'normal'|'high';
 export type Item={id:string,title:string,note:string,priority:Priority,done:boolean,added:number};
@@ -23,6 +27,10 @@ export type ActionsState={
  /** Surface → open instance → who opened it, kept by `onOpen`/`onClose`. */
  instances:Record<string,Record<string,Origin>>,
  opened:number,closed:number,
+ /** Runs of the Approval previews card's actions, by id (what they change: this count only). */
+ previewRuns:Record<string,number>,
+ /** How long Describe slowly takes to answer (ToolBelt waits 2 s). */
+ slowPreviewMs:number,
 };
 type Effects=Pick<Context,'invalidate'|'toast'|'copy'|'navigate'>;
 
@@ -37,7 +45,11 @@ const SAMPLES:Omit<Item,'added'>[]=[
  {id:'i3',title:'Archive last week’s fixtures',note:'Nothing real is archived.',priority:'low',done:true},
 ];
 const samples=():Item[]=>SAMPLES.map((x,i)=>({...x,added:START-(SAMPLES.length-i)*7*MINUTE}));
-export const initialActions=():ActionsState=>({items:samples(),nextItem:SAMPLES.length+1,cleared:null,drafts:{},tips:[],eventLog:[],instances:{},opened:0,closed:0});
+export const initialActions=():ActionsState=>({items:samples(),nextItem:SAMPLES.length+1,cleared:null,drafts:{},tips:[],eventLog:[],instances:{},opened:0,closed:0,previewRuns:{},slowPreviewMs:3000});
+/** The note Add note writes, so its preview can say exactly what it adds. */
+export const FIXTURE_NOTE='A fixture note.';
+const label=(p:Priority)=>PRIORITIES.find(x=>x.value===p)!.label;
+const higher=(p:Priority):Priority|null=>p==='low'?'normal':p==='normal'?'high':null;
 
 const action=(id:string,label:string,extra:Partial<Action>={}):Action=>({id,label,...extra});
 const priority=(v:unknown):Priority=>PRIORITIES.some(p=>p.value===v)?v as Priority:'normal';
@@ -60,14 +72,14 @@ const pane=(i:Item):Node[]=>[
   {type:'select',id:'priority',label:'Priority',value:i.priority,options:PRIORITIES.map(({value,label})=>({value,label}))},
   {type:'text',id:'note',label:'Note',value:i.note,placeholder:'Add a note'},
  ]},
- {type:'text',text:`${i.id} · ${i.done?'done':'open'} · each field saves as it changes: a write form, journaled, and an agent filling it asks you first unless you granted changes.`,tone:'muted'},
+ {type:'text',text:`${i.id} · ${i.done?'done':'open'} · each field saves as it changes: a write form, journaled, and an agent filling it asks you first unless you granted changes. ToolBelt marks each field an agent fills in View details. Priority is yours: agents use Raise priority.`,tone:'muted'},
 ];
 
 function itemsTable(a:ActionsState,view:View,composer:boolean):Node{
  const rows:Row[]=visibleItems(a,view).map(i=>({
   id:i.id,
   cells:{title:{text:i.title,sub:i.note||undefined,style:i.done?{color:'muted'}:undefined},priority:{text:PRIORITIES.find(p=>p.value===i.priority)!.label,dot:PRIORITIES.find(p=>p.value===i.priority)!.dot},state:i.done?{text:'Done',tone:'success'}:'Open',added:{text:'',at:i.added}},
-  actions:[i.done?'item-reopen':'item-done',...(composer?['item-rename']:[]),'item-copy','item-delete'],
+  actions:[i.done?'item-reopen':'item-done',...(higher(i.priority)?['item-raise']:[]),i.note?'item-clear-note':'item-add-note',...(composer?['item-rename']:[]),'item-copy','item-delete'],
   pane:pane(i),
  }));
  return {type:'table',id:'act-items',
@@ -76,6 +88,10 @@ function itemsTable(a:ActionsState,view:View,composer:boolean):Node{
   actions:[
    action('item-done','Mark done',{icon:'check',inline:true,key:'d',group:'state'}),
    action('item-reopen','Reopen',{icon:'rotate-ccw',inline:true,key:'d',group:'state'}),
+   // Previews: a change, an addition and a removal on the pane's fields; Delete marks the whole row.
+   action('item-raise','Raise priority',{icon:'arrow-up',key:'p',group:'edit'}),
+   action('item-add-note','Add note',{icon:'sticky-note',key:'n',group:'edit'}),
+   action('item-clear-note','Clear note',{icon:'eraser',key:'n',group:'edit'}),
    // Asks for the new title (`input`, ui.composer); without it, rename in the drawer.
    ...(composer?[action('item-rename','Rename…',{icon:'pencil',key:'r',group:'edit',input:{placeholder:'New title'}})]:[]),
    // Alternatives (`menu`): indented under the action in the row menu.
@@ -110,6 +126,29 @@ function eventsTable(log:EventRecord[]):Node{
 function instancesList(a:ActionsState):Node{
  const items=Object.entries(a.instances).flatMap(([surface,of])=>Object.entries(of).map(([instance,origin])=>({id:`${surface} ${instance}`,title:surface,subtitle:instance,icon:origin==='agent'?'bot':'user',meta:origin})));
  return {type:'list',id:'act-instances',items,empty:{title:'Nothing open',description:'Instances appear as they open.',icon:'app-window'}};
+}
+
+/** The Approval previews card: how an approval describes an agent's change, and every way it can't. */
+function previewsCard(a:ActionsState):Node{
+ const runs=(id:string)=>a.previewRuns[id]??0;
+ return {type:'card',id:'previews',title:'Approval previews',description:'Before you allow an agent’s change, ToolBelt asks the plugin to describe it (actions declared preview: true, onPreview). The text shows under “SDK Explorer says”, and View details marks what changes. Describing changes nothing. Try these as an agent: every one asks you first.',
+  actions:[
+   action('preview-decline','Decline to describe',{icon:'circle-slash'}),
+   action('preview-slow','Describe slowly',{icon:'hourglass'}),
+   action('preview-none','Describe nothing',{icon:'circle-dashed'}),
+  ],
+  children:[{type:'details',items:[
+   {label:'Raise priority',value:'a change on the pane’s Priority field, Normal → High',mono:true},
+   {label:'Add note',value:'an addition on the pane’s Note field',mono:true},
+   {label:'Clear note',value:'a removal on the pane’s Note field',mono:true},
+   {label:'Delete',value:'a removal of the whole row',mono:true},
+   {label:'Add three',value:'marks on rows not on screen yet: listed under the text',mono:true},
+   {label:'Decline to describe',value:`{ unavailable: reason }: ToolBelt says it couldn’t, with the reason · ran ${runs('preview-decline')}×`,mono:true},
+   {label:'Describe slowly',value:`answers after ${a.slowPreviewMs/1000} s; ToolBelt waits 2 s, then shows describe · ran ${runs('preview-slow')}×`,mono:true},
+   {label:'Describe nothing',value:`returns null: no preview, so ToolBelt shows describe · ran ${runs('preview-none')}×`,mono:true},
+   {label:'Priority field',value:'person only (agent: false): agents read it with its describe and can’t fill it',mono:true},
+   {label:'Title and Note fields',value:'agents fill them; ToolBelt marks each filled field itself',mono:true},
+  ]}]};
 }
 
 /** The New item dialog: a draft form (`view`) and Save, which writes. */
@@ -155,6 +194,7 @@ export function actionsPage(a:ActionsState,view:View,capabilities:readonly strin
     ]},
    {type:'card',id:'items',title:'Fixture items',description:`A sortable table in a card: the SDK keeps its sort in the view, and agents can return it to unsorted (sort: { "act-items": null }) to see the order items were added. Select a row to edit it in the drawer${capabilities.includes('ui.composer')?'; Rename asks for the new title':''}.`,
     children:[itemsTable(a,view,capabilities.includes('ui.composer'))]},
+   previewsCard(a),
    {type:'card',id:'results',title:'Results and navigation',description:'onEvent answers each event: nothing (handled), false (not handled) or { data }. A thrown error is the event’s error. Toasts, clipboard text and navigation sent while it runs carry the event’s id, so ToolBelt sends them to whoever acted: an agent gets them in its result.',
     actions:[action('go-views','Show on Views',{icon:'arrow-right'}),action('fail-on-purpose','Fail on purpose',{icon:'circle-x'}),action('decline','Decline',{icon:'circle-slash'})],
     children:[lastEvent(log),eventsTable(log)]},
@@ -186,6 +226,10 @@ export function actionsEvent(a:ActionsState,name:string,payload:any,c:Effects,{i
   case'undo-clear':{if(!a.cleared)return false;const ids=new Set(a.items.map(i=>i.id));a.items=[...a.cleared.filter(i=>!ids.has(i.id)),...a.items];a.cleared=null;return;}
   case'restore-samples':a.items=samples();a.cleared=null;return;
   case'item-done':case'item-reopen':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');i.done=name==='item-done';return;}
+  case'item-raise':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');const to=higher(i.priority);if(!to)return false;i.priority=to;return;}
+  case'item-add-note':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');if(i.note)return false;i.note=FIXTURE_NOTE;return;}
+  case'item-clear-note':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');if(!i.note)return false;i.note='';return;}
+  case'preview-decline':case'preview-slow':case'preview-none':a.previewRuns[name]=(a.previewRuns[name]??0)+1;return {data:{runs:a.previewRuns[name]}};
   case'item-rename':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');const text=String(payload?.text??'').trim();if(!text)throw Error('A title can’t be empty');i.title=text;return;}
   case'item-copy':case'item-copy-id':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');c.copy(name==='item-copy'?i.title:i.id);return;}
   case'item-delete':{const i=find(a,payload?.rowId);if(!i)return false;a.items=a.items.filter(x=>x!==i);return;}
@@ -201,6 +245,41 @@ export function actionsEvent(a:ActionsState,name:string,payload:any,c:Effects,{i
   default:return 'unknown';
  }
 }
+
+/**
+ * `onPreview` for the Actions tab: what an agent's run would do, without doing it. Returns
+ * `'unknown'` for actions it doesn't describe. Reads only: no field of `a` changes here.
+ */
+export async function actionsPreview(a:ActionsState,name:string,payload:any):Promise<PreviewResult|'unknown'>{
+ const i=find(a,payload?.rowId);
+ const gone={unavailable:'That item is gone; read the screen again.'};
+ switch(name){
+  case'item-raise':{
+   if(!i)return gone;const to=higher(i.priority);
+   if(!to)return {unavailable:`“${i.title}” is already High priority.`};
+   return {text:`Raises **${md(i.title)}** from *${label(i.priority)}* to *${label(to)}* priority. Only this in-memory fixture changes.`,marks:[{kind:'change',row:i.id,form:'item-pane',field:'priority',from:label(i.priority),to:label(to)}]};
+  }
+  case'item-add-note':
+   if(!i)return gone;if(i.note)return {unavailable:`“${i.title}” already has a note.`};
+   return {text:`Adds the note *${FIXTURE_NOTE}* to **${md(i.title)}**.`,marks:[{kind:'add',row:i.id,form:'item-pane',field:'note',to:FIXTURE_NOTE}]};
+  case'item-clear-note':
+   if(!i)return gone;if(!i.note)return {unavailable:`“${i.title}” has no note to clear.`};
+   return {text:`Clears the note of **${md(i.title)}**. Nothing keeps a copy.`,marks:[{kind:'remove',row:i.id,form:'item-pane',field:'note',from:i.note.slice(0,200)}]};
+  case'item-delete':
+   if(!i)return gone;
+   return {text:`Deletes **${md(i.title)}** (${label(i.priority)} priority, ${i.done?'done':'open'}). It lives only in memory, and there’s no Undo.`,marks:[{kind:'remove',row:i.id}]};
+  case'add-three':{
+   const ids=[0,1,2].map(k=>a.nextItem+k);
+   return {text:`Adds three fixture items:\n\n${ids.map(n=>`- **Fixture item ${n}**`).join('\n')}\n\nThey’re new, so View details has no row to mark: the marks are listed here.`,marks:ids.map(n=>({kind:'add' as const,row:`i${n}`,to:`Fixture item ${n}`,note:'a new row'}))};
+  }
+  case'preview-decline':return {unavailable:'SDK Explorer declines to describe this one on purpose, to show the fallback.'};
+  case'preview-slow':await Bun.sleep(a.slowPreviewMs);return {text:'This arrived too late: ToolBelt waits 2 s, then shows the action’s describe instead.'};
+  case'preview-none':return null;
+  default:return 'unknown';
+ }
+}
+/** Text that Markdown shows as written. */
+const md=(s:string)=>s.replace(/([\\`*_[\]<>#])/g,'\\$1');
 
 /** What an event answered, as the events panel shows it. */
 export function outcome(result:EventResult|undefined,error?:unknown):string{

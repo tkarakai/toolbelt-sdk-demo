@@ -5,7 +5,7 @@ import {initialState,screen,quick,event,viewChanged,type State} from './scenario
 import {declarations,savedLabelKinds,SCREENS} from './views';
 import {floating,floatingEvent} from './floating';
 import {ACTIONS,FORMS} from './declarations';
-import {instanceClosed,instanceOpened,outcome,recordEvent} from './actions';
+import {actionsPreview,instanceClosed,instanceOpened,outcome,recordEvent} from './actions';
 /**
  * SDK Explorer's definition (protocol 3). Every action id and form is declared with its effect; views
  * are SDK-owned, and their declarations come from data (label filters) that `start` loads, so the SDK
@@ -30,6 +30,8 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},
+  // Approval previews: describes an agent's change before the person allows it. Reads only.
+  async onPreview(surface,name,payload){const r=surface==='screen:actions'?await actionsPreview(state.actions,name,payload):'unknown';return r==='unknown'?null:r;},
   onEvent(surface,name,payload,c,info){
    let result:EventResult;
    try{result=surface==='floating'?(floatingEvent(state.floating,name,payload,c)?undefined:false):event(state,name,payload,c,info);}

@@ -31,6 +31,9 @@ inventory synchronized with the pinned public SDK.
 | effects | Actions: Show tip (`view`, this instance only), Add item (`write`), Open the SDK guide (`external` with `confirm`, says what it would open), Clear items (`destructive` with `confirm`) and Restore samples (`write`, `agent: false`) |
 | forms | Actions: New item… opens a per-instance dialog with a draft form (`item-draft`, `view`) saved by Save (`write`); each item's row pane has an inline form (`item-pane`, `write`) that saves each field |
 | results | Actions: Add item, Add three, Save, Open the SDK guide and bulk Mark done return `data`; Fail on purpose throws (the result's `error`); Decline returns `false` (not handled). The Results card shows the last event's id, surface, origin (with the agent's name), instance and outcome, and the last eight events |
+| approval previews (`preview: true`, `onPreview`) | Actions: Raise priority marks the pane's Priority field as a `change` (Normal → High), Add note an `add` on Note, Clear note a `remove` on Note, Delete a `remove` of the whole row; Add three's `add` marks name rows not on screen yet, with `to` and `note`, so ToolBelt lists them under the text. The Approval previews card: Decline to describe returns `{ unavailable }` with a reason, Describe slowly answers after 3 s (past ToolBelt's 2 s, so it shows `describe`), Describe nothing returns `null` (no preview, `describe` shown). Raise priority, Add note and Clear note also decline for a stale payload. Tests use the fake host's `preview()`: text, marks, declines, and that describing sends nothing and changes no state |
+| person-only field (`fields.<id>.agent: false`) | Actions: the row pane's Priority field (`item-pane`) is the person's, with a `describe` naming Raise priority; agents read it as "person only" and can't fill it, the person edits it as before |
+| host fill marks | Actions: an agent filling the row pane's Title or Note (a `write` form) is asked first, and ToolBelt marks each filled field in View details itself; nothing in the plugin |
 | tags and navigation | Toasts, clipboard text and navigation sent while handling carry the event's id; Show on Views calls `ctx.navigate('views', {select: 't2'})` |
 | split button (`ui.split-action`) | Actions: Add item ▾ Add three / New item… on a card; Copy title ▾ Copy id on rows |
 | action `input` (`ui.composer`) | Actions: a row's Rename… asks for the new title (without `ui.composer` it isn't offered: the drawer's title renames) |
@@ -71,8 +74,8 @@ For a new SDK feature, add its manifest declaration if needed, a visible scenari
 handling/fallback and meaningful tests. Verify the extracted release archive and open it in
 ToolBelt's plugin development mode for layout, keyboard, appearance and quick-view behavior.
 
-SDK Explorer requires ToolBelt 0.10.0 (plugin protocol 3) and SDK 0.7.0 for action and form
-declarations, results, event tags, per-instance hooks, refused views, allowed values and clearing a
+SDK Explorer requires ToolBelt 0.11.0 and SDK 0.8.0 for approval previews and person-only fields,
+and ToolBelt 0.10.0 (plugin protocol 3) and SDK 0.7.0 brought action and form declarations, results, event tags, per-instance hooks, refused views, allowed values and clearing a
 sort. ToolBelt 0.6.0 and SDK 0.4.0 brought views, instances, grouping filters and the choice control.
 Toolbar controls require Toolbelt 0.3.1 or newer and the published SDK containing page controls.
 Rich fields, sections, unread rows, drag-to-reorder, select events and modifier keys require

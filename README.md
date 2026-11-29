@@ -14,7 +14,7 @@ as its removable seed; the host preserves disable/removal choices across app upg
 
 The Gallery, Tables, Views, Actions, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
 `f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
-over any screen, with canned answers. SDK Explorer needs ToolBelt 0.10.0 or newer (plugin
+over any screen, with canned answers. SDK Explorer needs ToolBelt 0.11.0 or newer (plugin
 protocol 3). A menu-bar quick view shares the same counter and runtime.
 Use host settings and controls for themes, zoom, resizing, keyboard navigation and reduced
 motion. [Coverage](docs/coverage.md) maps public SDK features to their scenarios.
@@ -29,7 +29,11 @@ Every action and form is declared with what it does (`view`, `write`, `external`
 `destructive`), and AI agents may act on SDK Explorer (`agent.access: act`) in copies of their own,
 with ToolBelt asking you before changes. The Actions tab has one action of every effect, a draft
 dialog and rows edited in the drawer, and shows each event's id, origin (you or an agent),
-instance and outcome, and every open instance. Nothing an agent can do here reaches outside the
+instance and outcome, and every open instance. Before you allow an agent's change, SDK Explorer
+describes it in ToolBelt's approval and marks what changes in View details (a field changing,
+added or removed, a whole row, rows not on screen yet); the Approval previews card shows each way
+a description can be missing. A fixture item's Priority is yours: agents change it with Raise
+priority. Nothing an agent can do here reaches outside the
 plugin: its data is in-memory fixtures and the counter, and Open the SDK guide only says which
 page it would open.
 
