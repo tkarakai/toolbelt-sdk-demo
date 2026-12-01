@@ -12,7 +12,7 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/index.ts` | Entry point: runs the definition over the SDK transport |
 | `src/plugin.ts` | SDK definition: declarations, startup/readiness, persistence, preparation, shutdown, per-instance hooks and event results |
 | `src/declarations.ts` | Every action id and form with its effect (protocol 3) |
-| `src/actions.ts` | The Actions screen: effects, forms, results, the events and instances panels, and their fixture items |
+| `src/actions.ts` | The Actions screen: effects, forms, results, the events and instances panels, their fixture items, and the items' records, reverts (`actionsRevert`) and history node |
 | `src/views.ts` | View declarations (from data), the Views screen and its fixture tasks |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
@@ -50,7 +50,23 @@ invalidate open surfaces. `src/floating.ts` owns the floating window: its tree, 
 by surface in `src/plugin.ts`), its in-memory state and the fixture voice (`floatingVoice`); its busy flag
 and the work log are timers. The event log retains up to 50 entries, including `onView` changes.
 Forms, dialogs, fixture items, output and deferral are in-memory fixtures; the counter and the
-label kinds are persisted. Every event and shutdown writes them.
+label kinds are persisted. Every event, revert and shutdown writes them. Each write also rebuilds
+`cache/summary.json` from the state (write-then-rename), as does start. The definition declares
+`history: { exclude: ["cache"] }`, so ToolBelt's snapshots leave that folder out.
+
+## Per-record history
+
+Item actions on the Actions tab report what they changed with `ctx.recorded` after making the
+change. `setField` records one field with its drawer label, display text before and after (the
+share code `sensitive`) and a `revert` of `{ op: "set", field, value, now }`. Deletes record `kind:
+remove` with the whole item (`{ op: "restore", item }`), and adds record `kind: add` without `revert`.
+Field events of `item-pane` report nothing, because ToolBelt records `write` form fields itself.
+`onRevert` (`src/plugin.ts`) calls `actionsRevert`. It refuses with `InvalidInput` when the field no
+longer holds `now`, the item is gone or back already, or the record is a Rename, which it always
+refuses on purpose. Otherwise it puts the change back through the same helpers, so the revert's
+records have the same shape and can be reverted in turn. `revertAnswered` keeps the last five
+answers for the Per-record history card. Records keep the action's name across reverts, because
+ToolBelt sends a revert's records back under the original action id.
 
 ## Views and instances
 

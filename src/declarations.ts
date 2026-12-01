@@ -2,6 +2,7 @@
 // what it does. ToolBelt refuses a render that uses anything undeclared, journals `write`, `external`
 // and `destructive` events (and fields of `write` forms), and asks the person before an agent runs
 // anything but `view`. Every effect here is harmless: data is in memory or the demo's counter file.
+// `revert: true`: the action's records can be reverted later (`onRevert`, per-record history).
 import type {ActionDeclaration,FormDeclaration} from '@toolbelt/sdk';
 
 export const ACTIONS={
@@ -42,23 +43,25 @@ export const ACTIONS={
  'new-item':{effect:'view',describe:'Opens the New item dialog in this instance'},
  'save-item':{effect:'write',describe:'Adds the dialog’s item and returns its id'},
  'open-guide':{effect:'external',describe:'Says which page of the SDK guide it would open; opens nothing'},
- 'clear-items':{effect:'destructive',describe:'Removes every fixture item (Undo in the toast restores them)'},
+ 'clear-items':{effect:'destructive',describe:'Removes every fixture item (Undo in the toast restores them)',revert:true},
  'undo-clear':{effect:'write'},
  'restore-samples':{effect:'write',agent:false},
- 'item-done':{effect:'write'},
- 'item-reopen':{effect:'write'},
- 'item-rename':{effect:'write',describe:'Renames the item to the text given'},
+ 'item-done':{effect:'write',revert:true},
+ 'item-reopen':{effect:'write',revert:true},
+ // Declared revertible so its records offer Revert, which SDK Explorer always refuses (a demo).
+ 'item-rename':{effect:'write',describe:'Renames the item to the text given',revert:true},
  'item-copy':{effect:'view',describe:'Copies the item’s title'},
  'item-copy-id':{effect:'view',describe:'Copies the item’s id'},
- 'item-delete':{effect:'destructive',preview:true},
+ 'item-delete':{effect:'destructive',preview:true,revert:true},
+ 'item-new-code':{effect:'write',describe:'Gives the item a new fixture share code (sensitive: history shows it masked)',revert:true},
  // Approval previews (`onPreview`): marks on the pane's fields, and every way a preview falls back.
- 'item-raise':{effect:'write',describe:'Raises the item’s priority one step (Low → Normal → High)',preview:true},
- 'item-add-note':{effect:'write',describe:'Gives an item without a note the fixture note “A fixture note.”',preview:true},
- 'item-clear-note':{effect:'write',describe:'Clears the item’s note',preview:true},
+ 'item-raise':{effect:'write',describe:'Raises the item’s priority one step (Low → Normal → High)',preview:true,revert:true},
+ 'item-add-note':{effect:'write',describe:'Gives an item without a note the fixture note “A fixture note.”',preview:true,revert:true},
+ 'item-clear-note':{effect:'write',describe:'Clears the item’s note',preview:true,revert:true},
  'preview-decline':{effect:'write',describe:'Counts a run in the Approval previews card; its preview declines with a reason',preview:true},
  'preview-slow':{effect:'write',describe:'Counts a run in the Approval previews card. Its preview takes 3 s, so ToolBelt shows this line instead',preview:true},
  'preview-none':{effect:'write',describe:'Counts a run in the Approval previews card. Its preview returns null, so ToolBelt shows this line',preview:true},
- 'items-done':{effect:'write'},
+ 'items-done':{effect:'write',revert:true},
  'go-views':{effect:'view',describe:'Shows the Views tab with an overdue task selected'},
  'fail-on-purpose':{effect:'view',describe:'Fails with an error; nothing changes'},
  decline:{effect:'view',describe:'Answers not handled; nothing changes'},

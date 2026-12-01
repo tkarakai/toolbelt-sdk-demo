@@ -3,7 +3,7 @@ const archive =
   JSON.parse(await Bun.file("toolbelt.json").text()).version +
   "-portable.tar.gz";
 import { $ } from "bun";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { parsePackageManifest } from "@toolbelt/sdk/package";
@@ -57,9 +57,11 @@ try {
     floatingPanel = false,
     agentData = false,
     navigated = false,
-    previewed = false;
+    previewed = false,
+    recorded = false,
+    reverted = false;
   const results = new Map<string, { handled: boolean; error?: string; data?: unknown }>();
-  let addId = "", goId = "";
+  let addId = "", goId = "", raiseId = "";
   const surfaces = m.screens.length + 2;
   const rendered = new Set<string>();
   const agent = "agent:package-check";
@@ -74,7 +76,9 @@ try {
       // Protocol 3: declarations (views, actions, forms) arrive in hello; every event gets a result.
       if (msg.type === "hello")
         declared = msg.protocol === 3 && "screen:views" in (msg.declarations?.views ?? {}) && msg.declarations?.actions?.["add-item"]?.effect === "write" && msg.declarations?.forms?.["item-pane"]?.effect === "write" &&
-          msg.declarations?.actions?.["item-raise"]?.preview === true && msg.declarations?.forms?.["item-pane"]?.fields?.priority?.agent === false;
+          msg.declarations?.actions?.["item-raise"]?.preview === true && msg.declarations?.forms?.["item-pane"]?.fields?.priority?.agent === false &&
+          // Per-record history: a revertible action, and the snapshot exclusion.
+          msg.declarations?.actions?.["item-raise"]?.revert === true && msg.declarations?.history?.exclude?.[0] === "cache";
       if (msg.type === "ready") {
         ready = true;
         for (const s of m.screens)
@@ -101,6 +105,8 @@ try {
           goId = event("screen:actions", "person", "go-views", { rowId: "results" });
           // An approval preview: prose and a change mark on the row pane's Priority field.
           send({ type: "preview", id: "preview-raise", surface: "screen:actions", instance: agent, name: "item-raise", payload: { rowId: "i1" }, origin: "agent", agent: "Package check" });
+          // Per-record history: the person's change carries its record, which a revert puts back.
+          raiseId = event("screen:actions", "person", "item-raise", { rowId: "i1" });
           event("screen:lifecycle", "person", "defer");
           send({ type: "prepare", requestId: "blocked", reason: "upgrade" });
         }
@@ -112,6 +118,15 @@ try {
       if (msg.type === "result") {
         results.set(msg.id, msg);
         if (msg.id === addId && msg.handled && typeof (msg.data as { id?: unknown })?.id === "string") agentData = true;
+        const record = msg.records?.[0];
+        if (msg.id === raiseId && record?.field === "Priority" && record.from === "Normal" && record.to === "High") {
+          recorded = true;
+          send({ type: "revert", id: "revert-raise", record: { ...record, kind: "change", at: Date.now(), seq: 1, name: "item-raise", surface: "screen:actions" }, origin: "person" });
+        }
+        if (msg.id === "revert-raise") {
+          results.delete(msg.id);
+          reverted = msg.handled && !msg.error && record?.from === "High" && record.to === "Normal";
+        }
       }
       if (msg.type === "preview" && msg.id === "preview-raise")
         previewed = String(msg.text).startsWith("Raises **Water the fixture plant**") && msg.marks?.[0]?.kind === "change" && msg.marks[0].field === "priority" && msg.marks[0].to === "High";
@@ -141,12 +156,15 @@ try {
     !agentData ||
     !navigated ||
     !previewed ||
+    !recorded ||
+    !reverted ||
+    !existsSync(join(data, "cache", "summary.json")) ||
     results.size !== ids ||
     [...results.values()].some((r) => r.error)
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, tagged navigation, views in an agent instance, redeclaration, all screens/quick/floating (bar to panel), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, views in an agent instance, redeclaration, all screens/quick/floating (bar to panel), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

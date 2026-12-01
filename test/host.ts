@@ -24,14 +24,15 @@ export const find=<T extends Node['type']>(tree:Node,type:T,id:string)=>walk(tre
 
 /**
  * A started plugin with its own data folder (`saved` seeds `demo.json`; `close()` removes it), and helpers to open
- * instances, send events (an `agent:` instance's come from an agent) and read accepted trees.
+ * instances, send events (an `agent:` instance's come from an agent) and read accepted trees. The host
+ * offers every manifest capability, or `capabilities` when given.
  */
-export async function started(state:State=initialState(),saved?:unknown){
+export async function started(state:State=initialState(),saved?:unknown,capabilities:string[]=[...manifest.capabilities.required,...manifest.capabilities.optional]){
  const data=mkdtempSync(join(tmpdir(),'sdk-demo-test-'));process.env.TOOLBELT_DATA_DIR=data;
  if(saved!==undefined)writeFileSync(join(data,'demo.json'),JSON.stringify(saved));
  const host=fakeHost(sdkExplorer(state));
  const close=host.close;host.close=()=>{close();rmSync(data,{recursive:true,force:true});};
- await host.hello([...manifest.capabilities.required,...manifest.capabilities.optional]);
+ await host.hello(capabilities);
  const renders=(surface:string,instance:string)=>host.messages.filter((m):m is Extract<PluginMessage,{type:'render'}>=>m.type==='render'&&m.surface===surface&&m.instance===instance);
  const page=(surface:string,instance=PERSON)=>{const t=host.tree(surface,instance);if(!t||t.type!=='page')throw Error(`No page accepted for ${surface} ${instance}: ${JSON.stringify(host.rejected)}`);return t as Page;};
  const table=(p:Page,id:string)=>find(p,'table',id);

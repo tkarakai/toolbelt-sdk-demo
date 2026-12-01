@@ -33,7 +33,11 @@ instance and outcome, and every open instance. Before you allow an agent's chang
 describes it in ToolBelt's approval and marks what changes in View details (a field changing,
 added or removed, a whole row, rows not on screen yet); the Approval previews card shows each way
 a description can be missing. A fixture item's Priority is yours: agents change it with Raise
-priority. Nothing an agent can do here reaches outside the
+priority. Item actions also say what they changed, row by row, so ToolBelt 0.14.0's per-record
+history can list them. A fixture item's drawer ends with its history, and Revert puts a change back.
+SDK Explorer refuses when the item moved on since, and always refuses a Rename, to show a refusal.
+The share code is sensitive, so history masks it. Snapshots leave out a rebuildable `cache/` folder
+(Lifecycle explains it). Nothing an agent can do here reaches outside the
 plugin: its data is in-memory fixtures and the counter, and Open the SDK guide only says which
 page it would open.
 

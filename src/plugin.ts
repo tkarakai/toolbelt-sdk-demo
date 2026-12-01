@@ -1,28 +1,42 @@
-import {dataDir,packageRoot,payload,type EventResult,type PluginDefinition} from '@toolbelt/sdk';
-import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {dataDir,InvalidInput,packageRoot,payload,type EventResult,type PluginDefinition} from '@toolbelt/sdk';
+import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {initialState,screen,quick,event,viewChanged,type State} from './scenarios';
 import {declarations,savedLabelKinds,SCREENS} from './views';
 import {floating,floatingEvent,floatingVoice} from './floating';
 import {ACTIONS,FORMS} from './declarations';
-import {actionsPreview,instanceClosed,instanceOpened,outcome,recordEvent} from './actions';
+import {actionsPreview,actionsRevert,instanceClosed,instanceOpened,outcome,recordEvent,revertAnswered} from './actions';
+
+/** A folder in the data folder that snapshots leave out (`history.exclude`): what's in it is rebuilt from the state. */
+export const CACHE='cache';
 /**
  * SDK Explorer's definition (protocol 3). Every action id and form is declared with its effect; views
  * are SDK-owned, and their declarations come from data (label filters) that `start` loads, so the SDK
  * sends them again after `start` without a `declare()` call. The host saves the person's view, so only
- * the counter and the label kinds are persisted here.
+ * the counter and the label kinds are persisted here. `cache/summary.json` is rewritten from the state
+ * after each change; it can always be rebuilt, so snapshots leave the folder out (`history.exclude`).
  */
 export function sdkExplorer(state:State=initialState()):PluginDefinition{
  const file=()=>join(dataDir(),'demo.json');
- const save=()=>writeFileSync(file(),JSON.stringify({count:state.count,labelKinds:state.labelKinds}));
+ /** Rebuilds the cache from the state (write-then-rename, so a reader never sees half a file). */
+ const rebuild=()=>{
+  const dir=join(dataDir(),CACHE),path=join(dir,'summary.json');mkdirSync(dir,{recursive:true});
+  const items=state.actions.items;
+  writeFileSync(`${path}.tmp`,JSON.stringify({rebuilt:new Date().toISOString(),count:state.count,labelKinds:state.labelKinds,items:items.length,open:items.filter(i=>!i.done).length},null,1));
+  renameSync(`${path}.tmp`,path);state.cache={writes:(state.cache?.writes??0)+1,at:Date.now()};
+ };
+ const save=()=>{writeFileSync(file(),JSON.stringify({count:state.count,labelKinds:state.labelKinds}));rebuild();};
  return {
   views:()=>declarations(state),
   actions:ACTIONS,
   forms:FORMS,
+  // Snapshots of the data folder leave out the rebuildable cache: changes in it don't count, and a restore leaves it as it is.
+  history:{exclude:[CACHE]},
   start(c){
    state.hostCapabilities=[...c.capabilities];state.sandbox=process.env.TOOLBELT_SANDBOX==='1';mkdirSync(dataDir(),{recursive:true});
    if(existsSync(file())){const saved=JSON.parse(readFileSync(file(),'utf8'));state.count=Number(saved.count)||0;state.labelKinds=savedLabelKinds(saved.labelKinds)??state.labelKinds;}
    state.packageFixture=readFileSync(payload("example.txt"),"utf8").trim();state.packagePath=packageRoot();c.badge(state.count);
+   rebuild();
   },
   prepare:async()=>({ready:!state.defer,...(state.defer?{reason:'SDK Explorer simulated unsafe operation. Turn off Defer in Lifecycle.'}:{})}),
   stop(){save();},
@@ -33,7 +47,13 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},
   // Approval previews: describes an agent's change before the person allows it. Reads only.
-  async onPreview(surface,name,payload){const r=surface==='screen:actions'?await actionsPreview(state.actions,name,payload):'unknown';return r==='unknown'?null:r;},
+  async onPreview(surface,name,payload){const r=surface==='screen:actions'?await actionsPreview(state.actions,name,payload,state.hostCapabilities.includes('ui.history')):'unknown';return r==='unknown'?null:r;},
+  // Per-record history: the person reverts a record of an action declared `revert: true`.
+  onRevert(record,c){
+   try{actionsRevert(state.actions,record,c);}
+   catch(error){revertAnswered(state.actions,record,`${error instanceof InvalidInput?'refused':'failed'}: ${(error as Error).message}`);c.invalidate();throw error;}
+   revertAnswered(state.actions,record,'put back');c.invalidate();save();
+  },
   onEvent(surface,name,payload,c,info){
    let result:EventResult;
    try{result=surface==='floating'?(floatingEvent(state.floating,name,payload,c)?undefined:false):event(state,name,payload,c,info);}

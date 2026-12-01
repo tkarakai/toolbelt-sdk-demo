@@ -43,7 +43,8 @@
       "ui.voice",
       "ui.conversation-more",
       "ui.floating-meter",
-      "ui.conversation-steps"
+      "ui.conversation-steps",
+      "ui.history"
     ]
   },
   "data": {
