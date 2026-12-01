@@ -47,7 +47,8 @@ Lifecycle scenario.
 Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen:actions`, `screen:forms`,
 `screen:output`, `screen:lifecycle`, `quick` and `floating`. Event handlers update fixture state and
 invalidate open surfaces. `src/floating.ts` owns the floating window: its tree, its events (routed
-by surface in `src/plugin.ts`) and its in-memory state; its busy flag is a timer. The event log retains up to 50 entries, including `onView` changes.
+by surface in `src/plugin.ts`), its in-memory state and the fixture voice (`floatingVoice`); its busy flag
+and the work log are timers. The event log retains up to 50 entries, including `onView` changes.
 Forms, dialogs, fixture items, output and deferral are in-memory fixtures; the counter and the
 label kinds are persisted. Every event and shutdown writes them.
 
@@ -123,6 +124,12 @@ an installed compatible package.
 `Context.capabilities` includes it and a plain-text explanation otherwise. Both branches
 use actual scenario code and are tested with host capability sets that satisfy all
 required manifest capabilities.
+
+`ui.conversation-steps`, `ui.conversation-more`, `ui.floating-meter` and `ui.voice` are optional,
+all in the floating window (`floating(state, capabilities)`): without them the chat gets no
+thoughts, tool status or `working`, no earlier-messages button, the context in the subtitle
+instead of a ring, and no microphone. The fixture voice keeps nothing: it counts samples and
+plays a generated tone.
 
 `native.handoff` is optional. The manifest declares the harmless `handoff-count` action.
 A supporting native host can dismiss the popover before delivery; the plugin increments a

@@ -30,6 +30,8 @@ test('every action id and form is declared, used, and none is a built-in event n
   await t.open('quick');await t.open('floating');
   await t.event('screen:actions',PERSON,'new-item');await t.event('screen:gallery','agent:check','open-dialog');
   for(const page of ['form','list'])await t.event('floating',PERSON,`floating-page-${page}`);
+  // A chat with messages offers its earlier ones (ui.conversation-more).
+  await t.event('floating',PERSON,'floating-ask',{composer:'floating-ask',text:'Hello'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
   // Each declared id appears in some tree or toast: the declarations aren't stale.
   const trees=JSON.stringify([...SCREENS.flatMap(id=>[t.host.tree(`screen:${id}`),t.host.tree(`screen:${id}`,'agent:check')]),t.host.tree('quick'),t.host.tree('floating'),t.host.messages.filter(m=>m.type==='render'&&m.surface==='floating').map(m=>m.type==='render'&&m.tree)]);
