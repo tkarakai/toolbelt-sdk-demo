@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Lifecycle's Sandbox mode row reads the SDK's `ctx.sandbox` instead of the environment variable itself.
 
 ## 0.8.0 — 2026-12-01
 - Per-record history (ToolBelt 0.14.0, SDK 0.10.0; optional, so older hosts are unaffected): the Actions tab's item actions say what each change did. That covers Priority, State and Note from → to, a new **share code** (sensitive, so history masks it) and items added or removed. A fixture item's drawer ends with its **History**, and Revert puts a change back. SDK Explorer refuses a revert when the item moved on since or is gone, and always refuses a **Rename…**, to show a refusal. Drawer field edits are recorded by ToolBelt itself. A new Per-record history card explains each case and lists the last reverts with what SDK Explorer answered. Older hosts get a note in the drawer instead of the history.

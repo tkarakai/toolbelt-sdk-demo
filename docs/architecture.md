@@ -40,7 +40,7 @@ The SDK performs the protocol 3 handshake, sending the declarations (views, acti
 sends them again after `start` if they changed, and reports readiness.
 Startup creates the managed data directory, reads the counter and the saved label kinds from
 `demo.json`, obtains
-negotiated host capabilities, records whether `TOOLBELT_SANDBOX` is `1` (sandbox mode) and loads
+negotiated host capabilities, records `ctx.sandbox` (sandbox mode: ToolBelt set `TOOLBELT_SANDBOX=1`) and loads
 the text fixture through `payload()`. Package-root, payload and sandbox information are shown by the
 Lifecycle scenario.
 
