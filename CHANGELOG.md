@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Per-record history (ToolBelt 0.14.0, SDK 0.10.0; optional, so older hosts are unaffected): the Actions tab's item actions say what each change did. That covers Priority, State and Note from → to, a new **share code** (sensitive, so history masks it) and items added or removed. A fixture item's drawer ends with its **History**, and Revert puts a change back. SDK Explorer refuses a revert when the item moved on since or is gone, and always refuses a **Rename…**, to show a refusal. Drawer field edits are recorded by ToolBelt itself. A new Per-record history card explains each case and lists the last reverts with what SDK Explorer answered. Older hosts get a note in the drawer instead of the history.
+- ToolBelt's snapshots leave out a `cache/` folder, where SDK Explorer rebuilds a summary after every change. Lifecycle shows it.
+- Clear note's and Delete's approval previews say that history can revert them, where the host has it.
 
 ## 0.7.0 — 2026-12-01
 - The floating window shows ToolBelt 0.13.0's additions, each optional: **Answer with steps** plays a work log (a thought, tool calls going from running to done, a wait for approval, then the answer), **Show 4 earlier messages** loads older ones above the chat, a **context ring** in the title bar fills with each answer and turns amber, then red, and a **microphone** starts a fixture voice that shows how much audio it heard and plays a tone back every 3 seconds. Nothing is transcribed, kept or sent.
