@@ -70,7 +70,7 @@ inventory synchronized with the pinned public SDK.
 | data/package/payload | Managed counter, immutable packageRoot, payload text resolution and declared asset |
 | main and quick surfaces | Seven screens and a compact view sharing the same runtime/counter |
 | optional native handoff | Lifecycle's declared counter action, supported-host behavior and safe fallback |
-| sandbox mode (`TOOLBELT_SANDBOX=1`) | Lifecycle's Sandbox mode row, read from the environment at start (works with any SDK) |
+| sandbox mode (`ctx.sandbox`, `TOOLBELT_SANDBOX=1`) | Lifecycle's Sandbox mode row, from `ctx.sandbox` at start |
 | agent access (manifest `agent.access`) | Manifest declares `act`; Lifecycle shows it. Agents read every screen and act in copies of their own, the person approving as each effect requires. The Forms text field marked `sensitive` stays masked and isn't offered to them, nor is Restore samples (`agent: false`) |
 
 The `ui.conversation` fallback uses plain text when negotiated support is absent.

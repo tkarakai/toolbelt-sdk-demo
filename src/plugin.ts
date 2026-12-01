@@ -33,7 +33,7 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   // Snapshots of the data folder leave out the rebuildable cache: changes in it don't count, and a restore leaves it as it is.
   history:{exclude:[CACHE]},
   start(c){
-   state.hostCapabilities=[...c.capabilities];state.sandbox=process.env.TOOLBELT_SANDBOX==='1';mkdirSync(dataDir(),{recursive:true});
+   state.hostCapabilities=[...c.capabilities];state.sandbox=c.sandbox;mkdirSync(dataDir(),{recursive:true});
    if(existsSync(file())){const saved=JSON.parse(readFileSync(file(),'utf8'));state.count=Number(saved.count)||0;state.labelKinds=savedLabelKinds(saved.labelKinds)??state.labelKinds;}
    state.packageFixture=readFileSync(payload("example.txt"),"utf8").trim();state.packagePath=packageRoot();c.badge(state.count);
    rebuild();

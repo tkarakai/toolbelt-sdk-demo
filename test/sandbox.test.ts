@@ -3,7 +3,7 @@ import {test,expect} from 'bun:test';
 import {initialState,screen} from '../src/scenarios';
 import {started} from './host';
 
-test('Lifecycle shows sandbox mode, read from TOOLBELT_SANDBOX at start',async()=>{
+test('Lifecycle shows sandbox mode, from ctx.sandbox (TOOLBELT_SANDBOX) at start',async()=>{
  const off=JSON.stringify(screen('lifecycle',initialState()));expect(off).toContain('Sandbox mode');expect(off).toContain('Off · TOOLBELT_SANDBOX');
  const saved=process.env.TOOLBELT_SANDBOX;
  try{
