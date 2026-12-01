@@ -54,6 +54,10 @@ inventory synchronized with the pinned public SDK.
 | terminal | Output: ANSI fixture lines, append/follow/empty, text zoom and wrapping |
 | conversation | Output: all four roles, author/time/Markdown, expandable tool name/input/output, empty and optional fallback |
 | floating window (`ui.floating`) | ⌘J or its sidebar item: a `bar` with `suggestions` grouped Continue (`metaAt`) and Try (`meta`), whose composer asks; a `panel` with `subtitle` and icon `actions`, a conversation with a pinned composer, a form (stacked labels, page scroll), a 40-row list, and `busy` (a 3 s timer: sidebar spinner, then a dot). Required: the manifest's `floating` needs it |
+| conversation steps (`ui.conversation-steps`) | Floating window, Try → Answer with steps: over 4.4 s a `thought`, `read_screen` and a fixture tool going from `running` to `done`, a note between them, `run_action` `waiting` for approval, then the answer, with `working` until it ends. Fallback: the same messages without thoughts or status, no `working` |
+| earlier messages (`ui.conversation-more`) | Floating window chat: Show 4 earlier messages above the first message, once. Fallback: no button |
+| context ring (`ui.floating-meter`) | Floating window title bar: a fixture context that fills by 12 points per answer, amber from 40%, red from 65%, circling while a work log plays. Fallback: the subtitle says "context N%" |
+| voice (`ui.voice`) | Floating window's microphone: the strip shows the seconds of audio heard (nothing is transcribed or kept), a 0.35 s tone plays back every 3 s of them (`play`, `played`), Mute pauses the count (and flushes a tone), End or a lost device ends it. Fallback: no microphone |
 | assets/icons | Gallery and Tables: lucide names, declared namespaced SVG |
 | keyboard | Declared screen shortcuts, table P/T action keys and host navigation/menu/dialog patterns |
 | badge/toast/clipboard | Toolbar and Lifecycle: number/string/null badge, toast action/payload, undo and fixture copy; Actions: Clear items' toast with Undo and a ⌘Z key (`ui.toast-key`, optional) |

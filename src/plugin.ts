@@ -3,7 +3,7 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {initialState,screen,quick,event,viewChanged,type State} from './scenarios';
 import {declarations,savedLabelKinds,SCREENS} from './views';
-import {floating,floatingEvent} from './floating';
+import {floating,floatingEvent,floatingVoice} from './floating';
 import {ACTIONS,FORMS} from './declarations';
 import {actionsPreview,instanceClosed,instanceOpened,outcome,recordEvent} from './actions';
 /**
@@ -26,7 +26,9 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   },
   prepare:async()=>({ready:!state.defer,...(state.defer?{reason:'SDK Explorer simulated unsafe operation. Turn off Defer in Lifecycle.'}:{})}),
   stop(){save();},
-  render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(_c:unknown,view:Parameters<typeof screen>[2])=>screen(id,state,view)])),quick:()=>quick(state),floating:()=>floating(state.floating)},
+  render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(_c:unknown,view:Parameters<typeof screen>[2])=>screen(id,state,view)])),quick:()=>quick(state),floating:()=>floating(state.floating,state.hostCapabilities)},
+  // The fixture voice (`ui.voice`): counts the audio it hears and plays a tone back. Nothing is kept.
+  voice:floatingVoice(state.floating),
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},

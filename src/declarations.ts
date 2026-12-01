@@ -69,6 +69,8 @@ export const ACTIONS={
  'floating-page-form':{effect:'view',agent:false},
  'floating-page-list':{effect:'view',agent:false},
  'floating-busy':{effect:'view',agent:false},
+ 'floating-steps':{effect:'view',agent:false},
+ 'floating-earlier':{effect:'view',agent:false},
  'floating-pick':{effect:'view',agent:false},
  'floating-recent-1':{effect:'view',agent:false},
  'floating-recent-2':{effect:'view',agent:false},
