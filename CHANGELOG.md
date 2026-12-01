@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.7.0 — 2026-12-01
 - The floating window shows ToolBelt 0.13.0's additions, each optional: **Answer with steps** plays a work log (a thought, tool calls going from running to done, a wait for approval, then the answer), **Show 4 earlier messages** loads older ones above the chat, a **context ring** in the title bar fills with each answer and turns amber, then red, and a **microphone** starts a fixture voice that shows how much audio it heard and plays a tone back every 3 seconds. Nothing is transcribed, kept or sent.
 - The Lifecycle tab shows **Sandbox mode**: on when ToolBelt runs SDK Explorer with `TOOLBELT_SANDBOX=1` (a sandboxed plugin development profile or the browser preview), off otherwise.
 
