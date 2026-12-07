@@ -14,6 +14,7 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/declarations.ts` | Every action id and form with its effect (protocol 3) |
 | `src/actions.ts` | The Actions screen: effects, forms, results, the events and instances panels, their fixture items, and the items' records, reverts (`actionsRevert`) and history node |
 | `src/views.ts` | View declarations (from data), the Views screen and its fixture tasks |
+| `src/lines.ts` | The Lines screen: the sample lines (`ui.lines`), their fixtures as rows, the buttons' events and the Review dialog |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
 | `toolbelt.json` | Stable identity, compatibility, capabilities, screens, assets and migration |
@@ -44,8 +45,8 @@ negotiated host capabilities, records `ctx.sandbox` (sandbox mode: ToolBelt set 
 the text fixture through `payload()`. Package-root, payload and sandbox information are shown by the
 Lifecycle scenario.
 
-Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen:actions`, `screen:forms`,
-`screen:output`, `screen:lifecycle`, `quick` and `floating`. Event handlers update fixture state and
+Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen:actions`, `screen:lines`, `screen:forms`,
+`screen:output`, `screen:lifecycle` and `floating`. There is no `quick` render: ToolBelt 0.20.0 shows lines in the popover. Event handlers update fixture state and
 invalidate open surfaces. `src/floating.ts` owns the floating window: its tree, its events (routed
 by surface in `src/plugin.ts`), its in-memory state and the fixture voice (`floatingVoice`); its busy flag
 and the work log are timers. The event log retains up to 50 entries, including `onView` changes.
@@ -67,6 +68,24 @@ refuses on purpose. Otherwise it puts the change back through the same helpers, 
 records have the same shape and can be reverted in turn. `revertAnswered` keeps the last five
 answers for the Per-record history card. Records keep the action's name across reverts, because
 ToolBelt sends a revert's records back under the original action id.
+
+## Lines
+
+`sampleLines` (`src/lines.ts`) builds the lines from the Lines fixtures: none until Send sample lines,
+then one per open fixture, with the fixture's row id, `screen: "lines"` and `at` counted from the
+moment they were sent. `src/plugin.ts` pushes them with `ctx.lines` at start (an empty set) and after
+every event, only when the set differs from the last push. Nothing is persisted, so a restart clears
+them, and SDK Explorer, which ToolBelt can ship as its seed, never puts fixture lines in the popover
+unasked.
+
+A line's button arrives as an event with surface `"lines"` and `{ rowId }`, and `linesEvent` handles it
+like the same action from a row. `line-done` closes the fixture and sends a toast with Undo
+(`line-undo`, which arrives with surface `"toast"`). `line-snooze` closes it without a toast.
+`line-review` is the `leaves` button: it calls `ctx.navigate("lines", { select })` and opens the Review
+dialog for the instance that sent the event; the dialog's buttons act on the fixture it shows.
+`line-delete` is declared `destructive`: one sample line names it so that ToolBelt drops the button,
+and only the row offers it, with a confirmation. `ui.lines` is optional: without it the tab says so,
+disables Send and Clear, and `ctx.lines` sends nothing.
 
 ## Views and instances
 
@@ -133,7 +152,7 @@ or services outside that directory. Same-schema package updates are an explicit 
 Required capabilities are `ui.core`, `ui.action-key`, `ui.terminal`, `assets`,
 `lifecycle`, the SDK 0.3.5 interaction capabilities, `ui.filter-group`, `ui.choice-control`,
 `ui.floating`, `ui.split-action`, `navigate` and `ui.row-pane`.
-The last two draw the Views tab's grouping filters, `Filter.default` and the Due choice. Unknown/missing required support must reject activation before disturbing
+`ui.filter-group` and `ui.choice-control` draw the Views tab's grouping filters, `Filter.default` and the Due choice. Unknown/missing required support must reject activation before disturbing
 an installed compatible package.
 
 `ui.conversation` is optional. Output renders the conversation node when
@@ -146,6 +165,8 @@ all in the floating window (`floating(state, capabilities)`): without them the c
 thoughts, tool status or `working`, no earlier-messages button, the context in the subtitle
 instead of a ring, and no microphone. The fixture voice keeps nothing: it counts samples and
 plays a generated tone.
+
+`ui.lines` is optional: the Lines tab shows a plain-text explanation and its rows without it.
 
 `native.handoff` is optional. The manifest declares the harmless `handoff-count` action.
 A supporting native host can dismiss the popover before delivery; the plugin increments a
@@ -176,19 +197,20 @@ Use this authoring pattern:
    descriptor/checksums, then execute the extracted package without a source checkout.
 
 Run typecheck, unit tests and clean-archive verification after changes. The archive check
-speaks protocol 3. It opens all seven screens, the quick view and the floating window (asking from its bar must
+speaks protocol 3. It opens all eight screens and the floating window (asking from its bar must
 grow it into a panel) for `person` and the Views
 screen for an agent instance, and checks the declarations in hello, a result for every event, an agent's write returning data,
-navigation tagged with its event, an agent's SDK-applied search, a redeclaration, preparation
-deferral/retry and shutdown. `test/views.test.ts` and `test/actions.test.ts` drive the real
+navigation tagged with its event, lines (an empty set at start, the eight samples once sent, a `leaves`
+button from surface `lines` navigating to its row), an agent's SDK-applied search, a redeclaration, preparation
+deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts` and `test/lines.test.ts` drive the real
 definition through the SDK's `fakeHost` (`test/host.ts`), which rejects undeclared ids as ToolBelt does. Unit tests
 cover node/field inventory, event behavior, row ordering, idempotent initialization and
 both optional-capability branches. Use ToolBelt's plugin development mode for real rendering, mouse,
-keyboard, dialogs, themes, zoom, narrow layouts, assets and native quick view. Every
+keyboard, dialogs, themes, zoom, narrow layouts, assets and the menu bar popover's lines. Every
 scenario must remain safe with disposable resources.
 
 ## Releases
 
 Follow the [release procedure](releases.md). Local builds create files only; merging a validated release PR authorizes CI publication. Published bytes are immutable; corrections require a new version.
 
-SDK Explorer requires ToolBelt 0.11.0 or newer (plugin protocol 3, SDK 0.8.0).
+SDK Explorer requires ToolBelt 0.20.0 or newer (plugin protocol 3, SDK 0.17.0).

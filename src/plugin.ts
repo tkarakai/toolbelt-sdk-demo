@@ -1,7 +1,8 @@
-import {dataDir,InvalidInput,packageRoot,payload,type EventResult,type PluginDefinition} from '@toolbelt/sdk';
+import {dataDir,InvalidInput,packageRoot,payload,type Context,type EventResult,type PluginDefinition} from '@toolbelt/sdk';
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {initialState,screen,quick,event,viewChanged,type State} from './scenarios';
+import {initialState,screen,event,viewChanged,type State} from './scenarios';
+import {sampleLines} from './lines';
 import {declarations,savedLabelKinds,SCREENS} from './views';
 import {floating,floatingEvent,floatingVoice} from './floating';
 import {ACTIONS,FORMS} from './declarations';
@@ -25,6 +26,9 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   writeFileSync(`${path}.tmp`,JSON.stringify({rebuilt:new Date().toISOString(),count:state.count,labelKinds:state.labelKinds,items:items.length,open:items.filter(i=>!i.done).length},null,1));
   renameSync(`${path}.tmp`,path);state.cache={writes:(state.cache?.writes??0)+1,at:Date.now()};
  };
+ /** Pushes the lines (`ui.lines`) when they differ from the last push; a host without the capability gets nothing. */
+ let pushed='';
+ const pushLines=(c:Pick<Context,'lines'>)=>{const lines=sampleLines(state.lines),key=JSON.stringify(lines);if(key===pushed)return;pushed=key;c.lines(lines);};
  const save=()=>{writeFileSync(file(),JSON.stringify({count:state.count,labelKinds:state.labelKinds}));rebuild();};
  return {
   views:()=>declarations(state),
@@ -36,11 +40,13 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
    state.hostCapabilities=[...c.capabilities];state.sandbox=c.sandbox;mkdirSync(dataDir(),{recursive:true});
    if(existsSync(file())){const saved=JSON.parse(readFileSync(file(),'utf8'));state.count=Number(saved.count)||0;state.labelKinds=savedLabelKinds(saved.labelKinds)??state.labelKinds;}
    state.packageFixture=readFileSync(payload("example.txt"),"utf8").trim();state.packagePath=packageRoot();c.badge(state.count);
+   // Lines start empty: the Lines tab sends the samples when the person asks.
+   pushLines(c);
    rebuild();
   },
   prepare:async()=>({ready:!state.defer,...(state.defer?{reason:'SDK Explorer simulated unsafe operation. Turn off Defer in Lifecycle.'}:{})}),
   stop(){save();},
-  render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(_c:unknown,view:Parameters<typeof screen>[2])=>screen(id,state,view)])),quick:()=>quick(state),floating:()=>floating(state.floating,state.hostCapabilities)},
+  render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(_c:unknown,view:Parameters<typeof screen>[2])=>screen(id,state,view)])),floating:()=>floating(state.floating,state.hostCapabilities)},
   // The fixture voice (`ui.voice`): counts the audio it hears and plays a tone back. Nothing is kept.
   voice:floatingVoice(state.floating),
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
@@ -59,6 +65,8 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
    try{result=surface==='floating'?(floatingEvent(state.floating,name,payload,c)?undefined:false):event(state,name,payload,c,info);}
    catch(error){recordEvent(state.actions,surface,name,info,outcome(undefined,error));c.invalidate('screen:actions');throw error;}
    recordEvent(state.actions,surface,name,info,outcome(result));c.invalidate('screen:actions');
+   // Whatever changed the Lines fixtures (a row, a line's button, a toast's Undo), the popover gets the new set.
+   pushLines(c);
    save();
    return result;
   },

@@ -6,7 +6,7 @@
 import type {ActionDeclaration,FormDeclaration} from '@toolbelt/sdk';
 
 export const ACTIONS={
- // Shared toolbar, quick view and the fixture dialog.
+ // Shared toolbar and the fixture dialog.
  increment:{effect:'write',describe:'Adds one to the demo counter and the sidebar badge'},
  'open-dialog':{effect:'view'},
  copy:{effect:'view',describe:'Copies a fixed fixture text'},
@@ -65,6 +65,16 @@ export const ACTIONS={
  'go-views':{effect:'view',describe:'Shows the Views tab with an overdue task selected'},
  'fail-on-purpose':{effect:'view',describe:'Fails with an error; nothing changes'},
  decline:{effect:'view',describe:'Answers not handled; nothing changes'},
+ // Lines (`ui.lines`): the tab's controls, and the buttons its sample lines carry. A line's button must be
+ // declared and not destructive: ToolBelt drops Delete backup (`line-delete`) from the line that names it.
+ 'lines-send':{effect:'write',describe:'Sends the sample lines to the menu bar popover (fixtures; a restart clears them)'},
+ 'lines-clear':{effect:'write',describe:'Clears SDK Explorer’s lines from the popover'},
+ 'lines-restore':{effect:'write',describe:'Puts every Lines fixture back to open'},
+ 'line-done':{effect:'write',describe:'Marks the Lines fixture done, which ends its line; the toast’s Undo reopens it'},
+ 'line-snooze':{effect:'write',describe:'Snoozes the Lines fixture, which ends its line'},
+ 'line-undo':{effect:'write',describe:'Reopens the fixture Done just closed'},
+ 'line-review':{effect:'view',describe:'Shows the Lines tab with the fixture selected and its Review dialog open'},
+ 'line-delete':{effect:'destructive',describe:'Removes the Lines fixture from the table until Restore fixtures'},
  // Floating window: agents act on screens only, so these are the person's (`agent: false` keeps
  // them out of agents' lists of each screen's actions).
  'floating-ask':{effect:'view',agent:false},

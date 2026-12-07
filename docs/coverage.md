@@ -9,9 +9,9 @@ inventory synchronized with the pinned public SDK.
 | --- | --- |
 | page, stack, card | Gallery and other screens: actions, summary, search/highlight, row/column direction, spacing and semantic tones |
 | text, markdown, details, empty | Gallery: monospace, tones, headings/links/code/lists, label/value pairs and intentional empty state |
-| stats | Gallery and quick view: values, hints, tones and relative timestamps |
+| stats | Gallery: values, hints, tones and relative timestamps |
 | progress | Gallery and Lifecycle: determinate/indeterminate progress, start time and tones |
-| list | Gallery icons/hues and quick view: title/subtitle, metadata/time, dots, actions and empty content |
+| list | Gallery icons/hues: title/subtitle, metadata/time, dots, actions and empty content |
 | table columns | Tables: grow/minWidth, alignment, monospace, priority/optional visibility, sortable direction |
 | table cells | Tables: string/number/null, subtitle, tone, dot, strong text, tags, marks, chips, badge, sparkline, time and icon |
 | groups and nested rows | Tables: string/structured/nested groups, branch/tag/summary (column-bound and trailing), muted/icon, expanded children |
@@ -68,7 +68,8 @@ inventory synchronized with the pinned public SDK.
 | badge/toast/clipboard | Toolbar and Lifecycle: number/string/null badge, toast action/payload, undo and fixture copy; Actions: Clear items' toast with Undo and a ⌘Z key (`ui.toast-key`, optional) |
 | lifecycle | Startup/ready, preparation defer/retry, shutdown persistence and schema-1 initialization |
 | data/package/payload | Managed counter, immutable packageRoot, payload text resolution and declared asset |
-| main and quick surfaces | Seven screens and a compact view sharing the same runtime/counter |
+| main surfaces | Eight screens and the floating window sharing the same runtime/counter. There is no `quick` surface since ToolBelt 0.20.0 |
+| lines (`ui.lines`, `ctx.lines`) | Lines: Send sample lines pushes eight fixture lines, each with its row's id and `screen: "lines"`: all four urgencies with and without `at` (one `soon` line due 90 s after sending, so it turns late), a tag, a note, facts, and one, two and three buttons. Done answers in place with a toast and Undo; Snooze in place without a toast; Review… and Answer… are `leaves` buttons that navigate to the row and open a dialog; Delete backup is declared `destructive`, so ToolBelt drops it. Clear lines sends an empty set, Restore fixtures reopens every row. Nothing is sent until asked. Fallback: a plain-text explanation, Send and Clear disabled. Tests use the fake host's `lines` and `line()` |
 | optional native handoff | Lifecycle's declared counter action, supported-host behavior and safe fallback |
 | sandbox mode (`ctx.sandbox`, `TOOLBELT_SANDBOX=1`) | Lifecycle's Sandbox mode row, from `ctx.sandbox` at start |
 | agent access (manifest `agent.access`) | Manifest declares `act`; Lifecycle shows it. Agents read every screen and act in copies of their own, the person approving as each effect requires. The Forms text field marked `sensitive` stays masked and isn't offered to them, nor is Restore samples (`agent: false`) |
@@ -76,17 +77,31 @@ inventory synchronized with the pinned public SDK.
 The `ui.conversation` fallback uses plain text when negotiated support is absent.
 The option list, rainbow dot and notes stay optional. A host that doesn't negotiate them gets a
 plain-text list, no rainbow entry and plain-text notes.
+Without `ui.lines` the Lines tab explains the fallback and keeps its rows; `ctx.lines` sends nothing.
 The `native.handoff` fallback still counts the fixture event and explains the missing
 handoff support. Capability tests advertise every required manifest capability and vary
 only optional support. The demo does not perform external terminal focus or real updates.
 
 For a new SDK feature, add its manifest declaration if needed, a visible scenario, event
 handling/fallback and meaningful tests. Verify the extracted release archive and open it in
-ToolBelt's plugin development mode for layout, keyboard, appearance and quick-view behavior.
+ToolBelt's plugin development mode for layout, keyboard, appearance and the popover's lines.
 
+## Not covered yet
+
+The pinned SDK is 0.17.0. These additions since SDK 0.10.0 have no scenario here:
+
+- SDK 0.11.0: `ui.tag-create` (a `tags` field's `create` action).
+- SDK 0.12.0: `ui.recurrence-field` (the `recurrence` field) and the repeat-rule helpers.
+- SDK 0.13.0: `Field.indent`, list items' `current`, `planned` and `number`, cards on a row pane's rail, `Manifest.tabs`.
+- SDK 0.13.1: `ui.cell-suffix`.
+- SDK 0.14.0: `ui.card-segments`, `ui.list-rail-dot`, `ui.tag-add-only`, `ui.focus-tag-key`, `{ list, item }` on a pane list item's action.
+- SDK 0.15.0: `ui.card-pinned`, `ui.card-description-at`, `ui.history-created`, `ui.tag-add-button`, `ui.rich-tag-picker`.
+- SDK 0.16.0: `move-on` (`ctx.moveOn`).
+
+Lines need ToolBelt 0.20.0 and SDK 0.17.0, which SDK Explorer now requires; `ui.lines` itself stays optional.
 Per-record history, revert and the `history` node need ToolBelt 0.14.0 and SDK 0.10.0. They're optional: older
 hosts ignore records, `revert: true` and `history`, and get the fallback note in place of the node.
-SDK Explorer requires ToolBelt 0.11.0 and SDK 0.8.0 for approval previews and person-only fields,
+ToolBelt 0.11.0 and SDK 0.8.0 brought approval previews and person-only fields,
 and ToolBelt 0.10.0 (plugin protocol 3) and SDK 0.7.0 brought action and form declarations, results, event tags, per-instance hooks, refused views, allowed values and clearing a
 sort. ToolBelt 0.6.0 and SDK 0.4.0 brought views, instances, grouping filters and the choice control.
 Toolbar controls require Toolbelt 0.3.1 or newer and the published SDK containing page controls.

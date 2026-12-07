@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Requires ToolBelt 0.20.0 (SDK 0.17.0). The menu bar quick view is gone: ToolBelt's popover now shows lines.
+- A new **Lines** tab (⌘I) explains lines and sends samples on request. **Send sample lines** puts eight fixture lines in the menu bar popover (and under "For you" on paired devices): waiting, late, soon and later, each with and without a time, one of them due 90 seconds later so you can watch it turn late. They carry a tag, a note, facts and one to three buttons. **Done** (or **Approve**) closes the fixture in place and its toast offers **Undo**; **Snooze** closes it in place without a toast; **Review…** and **Answer…** open the Lines tab with the row selected and a dialog. One line also names a **Delete backup** button, which ToolBelt drops because its action is destructive. The tab lists the same fixtures as rows, with **Clear lines** and **Restore fixtures**. SDK Explorer sends no lines until you ask, and a restart clears them.
 - Lifecycle's Sandbox mode row reads the SDK's `ctx.sandbox` instead of the environment variable itself.
 
 ## 0.8.0 — 2026-12-01

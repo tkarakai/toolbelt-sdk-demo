@@ -27,15 +27,15 @@ test('every action id and form is declared, used, and none is a built-in event n
   expect(new Set(Object.values(ACTIONS).map(a=>a.effect))).toEqual(new Set(['view','write','external','destructive']));
   // Every surface renders for the person and an agent without a rejection; dialogs open too.
   for(const id of SCREENS){await t.open(`screen:${id}`);await t.open(`screen:${id}`,'agent:check');}
-  await t.open('quick');await t.open('floating');
+  await t.open('floating');
   await t.event('screen:actions',PERSON,'new-item');await t.event('screen:gallery','agent:check','open-dialog');
   for(const page of ['form','list'])await t.event('floating',PERSON,`floating-page-${page}`);
   // A chat with messages offers its earlier ones (ui.conversation-more).
   await t.event('floating',PERSON,'floating-ask',{composer:'floating-ask',text:'Hello'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
   // Each declared id appears in some tree or toast: the declarations aren't stale.
-  const trees=JSON.stringify([...SCREENS.flatMap(id=>[t.host.tree(`screen:${id}`),t.host.tree(`screen:${id}`,'agent:check')]),t.host.tree('quick'),t.host.tree('floating'),t.host.messages.filter(m=>m.type==='render'&&m.surface==='floating').map(m=>m.type==='render'&&m.tree)]);
-  const toastButtons=['undo','undo-clear'];
+  const trees=JSON.stringify([...SCREENS.flatMap(id=>[t.host.tree(`screen:${id}`),t.host.tree(`screen:${id}`,'agent:check')]),t.host.tree('floating'),t.host.messages.filter(m=>m.type==='render'&&m.surface==='floating').map(m=>m.type==='render'&&m.tree)]);
+  const toastButtons=['undo','undo-clear','line-undo'];
   for(const id of Object.keys(ACTIONS))if(!toastButtons.includes(id))expect(trees).toContain(`"id":"${id}"`);
   for(const id of Object.keys(FORMS))expect(trees).toContain(`"id":"${id}"`);
  }finally{t.host.close();}
