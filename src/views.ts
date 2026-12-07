@@ -32,7 +32,7 @@ export const MAX_GROUP_LEVELS=2;
 const DAY=86_400_000;
 /** Due times count from plugin start, so unchanged trees stay identical and the SDK doesn't resend them. */
 const START=Date.now();
-export const SCREENS=['gallery','table','views','actions','forms','output','lifecycle'] as const;
+export const SCREENS=['gallery','table','views','actions','lines','forms','output','lifecycle'] as const;
 export const labelFilter=(kind:string)=>`label-${kind}`;
 
 /**
@@ -50,6 +50,7 @@ export function declarations(s:Pick<State,'labelKinds'>):Record<string,ViewDecla
    options:{filters:{status:STATUS.map(x=>x.value),...labelOptions},controls:{due:DUE_OPTIONS.map(x=>x.value)}}},
   // Starts sorted; agents can return it to unsorted (`sort: {"act-items": null}`).
   'screen:actions':{search:true,sort:{'act-items':{key:'title',desc:false}}},
+  'screen:lines':{search:true},
   'screen:forms':{search:true},
   'screen:output':{search:true},
   'screen:lifecycle':{search:true},

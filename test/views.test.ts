@@ -6,7 +6,7 @@ import {SCREENS,TASKS,declarations} from '../src/views';
 import {manifest,started,type Page} from './host';
 
 test('the manifest speaks protocol 3 and every screen has a declared view',async()=>{
- expect(manifest.protocol).toBe(3);expect(manifest.agent.access).toBe('act');expect(manifest.requires.host).toBe('>=0.11.0');
+ expect(manifest.protocol).toBe(3);expect(manifest.agent.access).toBe('act');expect(manifest.requires.host).toBe('>=0.20.0');
  expect(manifest.screens.map((s:{id:string})=>s.id)).toEqual([...SCREENS]);
  const {host}=await started();
  try{

@@ -12,10 +12,10 @@ approve execution. Enable prereleases when selecting a prerelease. You can also 
 built archive in ToolBelt's plugin development mode. Toolbelt can include this same prebuilt package
 as its removable seed; the host preserves disable/removal choices across app upgrades.
 
-The Gallery, Tables, Views, Actions, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
-`f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
-over any screen, with canned answers. SDK Explorer needs ToolBelt 0.11.0 or newer (plugin
-protocol 3). A menu-bar quick view shares the same counter and runtime.
+The Gallery, Tables, Views, Actions, Lines, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
+`i`, `f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
+over any screen, with canned answers. SDK Explorer needs ToolBelt 0.20.0 or newer (plugin
+protocol 3).
 Use host settings and controls for themes, zoom, resizing, keyboard navigation and reduced
 motion. [Coverage](docs/coverage.md) maps public SDK features to their scenarios.
 
@@ -40,6 +40,15 @@ The share code is sensitive, so history masks it. Snapshots leave out a rebuilda
 (Lifecycle explains it). Nothing an agent can do here reaches outside the
 plugin: its data is in-memory fixtures and the counter, and Open the SDK guide only says which
 page it would open.
+
+The Lines tab explains lines, what a plugin has for you right now, which ToolBelt lists in the menu
+bar popover and under "For you" on paired devices. **Send sample lines** pushes eight fixture lines:
+every urgency with and without a time (one due 90 seconds later, so you can watch it turn late), a
+tag, a note, facts and one to three buttons. Done answers in place with a toast and Undo, Snooze in
+place without a toast, and Review… opens the Lines tab with the row selected and a dialog. One line
+names a Delete backup button whose action is destructive, so ToolBelt drops it. The tab lists the
+same fixtures as rows with the same ids. SDK Explorer sends no lines until you ask, **Clear lines**
+removes them, and a restart clears them too.
 
 Lifecycle's Defer switch simulates an unsafe operation. Preparation reports a reason until
 you turn it off, allowing authors to inspect the host's deferred-upgrade behavior. The

@@ -37,7 +37,7 @@ try {
     type: "hello",
     protocol: 3,
     plugin: { id: m.id },
-    host: { name: "Clean package check", version: "0.11.0" },
+    host: { name: "Clean package check", version: "0.20.0" },
     capabilities: [...m.capabilities.required, ...m.capabilities.optional],
   });
   let ids = 0;
@@ -59,10 +59,13 @@ try {
     navigated = false,
     previewed = false,
     recorded = false,
-    reverted = false;
+    reverted = false,
+    linesCleared = false,
+    linesSent = false,
+    lineLeft = false;
   const results = new Map<string, { handled: boolean; error?: string; data?: unknown }>();
-  let addId = "", goId = "", raiseId = "";
-  const surfaces = m.screens.length + 2;
+  let addId = "", goId = "", raiseId = "", reviewId = "";
+  const surfaces = m.screens.length + 1;
   const rendered = new Set<string>();
   const agent = "agent:package-check";
   for await (const bytes of proc.stdout) {
@@ -83,7 +86,6 @@ try {
         ready = true;
         for (const s of m.screens)
           send({ type: "open", surface: `screen:${s.id}`, instance: "person" });
-        send({ type: "open", surface: "quick", instance: "person" });
         send({ type: "open", surface: "floating", instance: "person" });
         send({ type: "open", surface: "screen:views", instance: agent });
         send({ type: "open", surface: "screen:actions", instance: agent });
@@ -107,6 +109,9 @@ try {
           send({ type: "preview", id: "preview-raise", surface: "screen:actions", instance: agent, name: "item-raise", payload: { rowId: "i1" }, origin: "agent", agent: "Package check" });
           // Per-record history: the person's change carries its record, which a revert puts back.
           raiseId = event("screen:actions", "person", "item-raise", { rowId: "i1" });
+          // Lines: the tab sends its samples; a line's `leaves` button (surface "lines") navigates to its row.
+          event("screen:lines", "person", "lines-send", { rowId: "lines-about" });
+          reviewId = event("lines", "person", "line-review", { rowId: "ln-deploy" });
           event("screen:lifecycle", "person", "defer");
           send({ type: "prepare", requestId: "blocked", reason: "upgrade" });
         }
@@ -131,6 +136,12 @@ try {
       if (msg.type === "preview" && msg.id === "preview-raise")
         previewed = String(msg.text).startsWith("Raises **Water the fixture plant**") && msg.marks?.[0]?.kind === "change" && msg.marks[0].field === "priority" && msg.marks[0].to === "High";
       if (msg.type === "navigate" && msg.event === goId && msg.screen === "views") navigated = true;
+      // Lines start empty; once sent, every line carries its row's id and the destructive button is still in the message (the host drops it).
+      if (msg.type === "lines") {
+        if (!msg.lines.length && !linesSent) linesCleared = true;
+        else if (msg.lines.length === 8 && msg.lines.every((l: { screen?: string }) => l.screen === "lines")) linesSent = true;
+      }
+      if (msg.type === "navigate" && msg.event === reviewId && msg.screen === "lines" && msg.select === "ln-deploy") lineLeft = true;
       if (msg.type === "prepared" && msg.requestId === "blocked") {
         if (msg.ready) throw Error("Expected deferral");
         event("screen:lifecycle", "person", "defer");
@@ -158,13 +169,16 @@ try {
     !previewed ||
     !recorded ||
     !reverted ||
+    !linesCleared ||
+    !linesSent ||
+    !lineLeft ||
     !existsSync(join(data, "cache", "summary.json")) ||
     results.size !== ids ||
     [...results.values()].some((r) => r.error)
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, views in an agent instance, redeclaration, all screens/quick/floating (bar to panel), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), views in an agent instance, redeclaration, all screens and the floating window (bar to panel), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });
