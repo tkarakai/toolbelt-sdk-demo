@@ -43,6 +43,9 @@ inventory synchronized with the pinned public SDK.
 | split button (`ui.split-action`) | Actions: Add item ▾ Add three / New item… on a card; Copy title ▾ Copy id on rows |
 | action `input` (`ui.composer`) | Actions: a row's Rename… asks for the new title (without `ui.composer` it isn't offered: the drawer's title renames) |
 | row pane (`ui.row-pane`) | Actions: each fixture item edits in the drawer with an inline form whose title is a heading |
+| drawers sent when asked (`ui.lazy-panes`, `lazyPane`) | Actions: each fixture item's drawer is a `lazyPane`, so rows carry `lazyPane: true` and only the rows ToolBelt asks for (`panes`: the selected row and those beside it, the rows an agent reads or acts on) get theirs. Fallback: the SDK builds every drawer. Tests ask with the fake host's `panes()` |
+| section button (`ui.section-more`) | Tables queue: Done leaves out 12 read-only older fixtures and its **Show 4 older** (`queue-more`, `view`, per instance) adds four at a time until none are left. Fallback: Done lists them all, no button |
+| shared value catalogs (`ui.rich-tag-picker`, `ui.catalog-values`) | Forms: Links has two keys (Blocks, Related) naming the page's one `links` catalog (`tagCatalogs`: 12 fixtures in Open and Done groups) with no `values`; Blocks suggests F-3 and can't take F-12. The catalog is sent only on Forms. Fallbacks: without `ui.catalog-values` the SDK lists the catalog's values on each key; without `ui.rich-tag-picker` the keys are plain with their values |
 | choice control (`ui.choice-control`) | Views toolbar: Due with sections and descriptions, applied by the SDK as a page control |
 | text field | Forms: placeholder, description and fake sensitive value |
 | select/switch fields | Forms: options, value, description and toggles |

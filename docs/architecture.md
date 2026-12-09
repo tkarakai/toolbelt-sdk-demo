@@ -168,6 +168,17 @@ plays a generated tone.
 
 `ui.lines` is optional: the Lines tab shows a plain-text explanation and its rows without it.
 
+The long-list capabilities (ToolBelt 0.23.0) are optional:
+
+- `ui.lazy-panes`: the Actions items' drawers are built with `lazyPane`, so only the rows ToolBelt
+  asks for carry one. Without it the SDK builds every drawer.
+- `ui.section-more`: the Tables queue's Done section leaves out 12 read-only older fixtures and
+  offers them four at a time (`queue-more`, a `view` action, so per instance). Without it Done
+  lists them all.
+- `ui.rich-tag-picker` and `ui.catalog-values`: the Forms Links field's two keys name the page's
+  one `links` catalog and list no values. Without `ui.catalog-values` the SDK lists the catalog's
+  values on each key; without `ui.rich-tag-picker` the keys are plain and list their values.
+
 `native.handoff` is optional. The manifest declares the harmless `handoff-count` action.
 A supporting native host can dismiss the popover before delivery; the plugin increments a
 counter and shows a toast. Without support, the same action still counts safely and shows
@@ -213,4 +224,5 @@ scenario must remain safe with disposable resources.
 
 Follow the [release procedure](releases.md). Local builds create files only; merging a validated release PR authorizes CI publication. Published bytes are immutable; corrections require a new version.
 
-SDK Explorer requires ToolBelt 0.20.0 or newer (plugin protocol 3, SDK 0.17.0).
+SDK Explorer requires ToolBelt 0.20.0 or newer (plugin protocol 3, SDK 0.18.0). Its long-list
+scenarios need ToolBelt 0.23.0 and fall back on older hosts.

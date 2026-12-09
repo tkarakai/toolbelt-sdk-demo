@@ -12,6 +12,9 @@ Object.assign(process.env,{TOOLBELT_PACKAGE_ROOT:join(import.meta.dir,'..'),TOOL
 export const manifest=await Bun.file(new URL('../toolbelt.json',import.meta.url)).json();
 export type Page=Extract<Node,{type:'page'}>;export type Table=Extract<Node,{type:'table'}>;
 
+/** A row's drawer, building a `lazyPane` one (as the SDK does when asked) for trees read without a host. */
+export const paneOf=(r:{pane?:Node[]}):Node[]|undefined=>(r.pane as {[k:symbol]:()=>Node[]}|undefined)?.[Symbol.for('toolbelt.lazyPane')]?.()??r.pane;
+
 /** Every node of a tree, depth first: children, page controls, dialogs and row panes. */
 export function walk(tree:Node,out:Node[]=[]):Node[]{
  out.push(tree);
@@ -37,5 +40,7 @@ export async function started(state:State=initialState(),saved?:unknown,capabili
  const page=(surface:string,instance=PERSON)=>{const t=host.tree(surface,instance);if(!t||t.type!=='page')throw Error(`No page accepted for ${surface} ${instance}: ${JSON.stringify(host.rejected)}`);return t as Page;};
  const table=(p:Page,id:string)=>find(p,'table',id);
  const event=(surface:string,instance:string,name:string,payload?:unknown)=>host.event(surface,name,payload,{instance,origin:instance===PERSON?'person':'agent',agent:'Test Agent'});
- return {host,state,data,renders,page,table,event,open:(surface:string,instance=PERSON,view?:ViewState)=>host.open(surface,instance,view)};
+ /** Asks for the Actions items' drawers (`ui.lazy-panes`), as ToolBelt does for the selected row or the rows an agent reads or acts on. */
+ const drawers=(instance=PERSON,ids=state.actions.items.map(i=>i.id))=>host.panes('screen:actions',{'act-items':ids},instance);
+ return {host,state,data,renders,page,table,event,drawers,open:(surface:string,instance=PERSON,view?:ViewState)=>host.open(surface,instance,view)};
 }

@@ -27,7 +27,7 @@ test('every action id and form is declared, used, and none is a built-in event n
   expect(new Set(Object.values(ACTIONS).map(a=>a.effect))).toEqual(new Set(['view','write','external','destructive']));
   // Every surface renders for the person and an agent without a rejection; dialogs open too.
   for(const id of SCREENS){await t.open(`screen:${id}`);await t.open(`screen:${id}`,'agent:check');}
-  await t.open('floating');
+  await t.open('floating');await t.drawers();await t.drawers('agent:check');
   await t.event('screen:actions',PERSON,'new-item');await t.event('screen:gallery','agent:check','open-dialog');
   for(const page of ['form','list'])await t.event('floating',PERSON,`floating-page-${page}`);
   // A chat with messages offers its earlier ones (ui.conversation-more).
@@ -121,7 +121,7 @@ test('the New item dialog is a per-instance draft form, saved by a write that re
 test('rows: a pane form that saves each field, an input action, a split menu and a bulk write',async()=>{
  const t=await started();
  try{
-  await t.open('screen:actions');
+  await t.open('screen:actions');await t.drawers();
   const table=items(t.page('screen:actions'));
   const row=table.rows.find(r=>r.id==='i1')!;
   expect(row.pane?.[0]).toMatchObject({type:'form',id:'item-pane',appearance:'inline'});

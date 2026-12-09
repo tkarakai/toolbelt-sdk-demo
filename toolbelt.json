@@ -45,7 +45,11 @@
       "ui.floating-meter",
       "ui.conversation-steps",
       "ui.history",
-      "ui.lines"
+      "ui.lines",
+      "ui.lazy-panes",
+      "ui.section-more",
+      "ui.rich-tag-picker",
+      "ui.catalog-values"
     ]
   },
   "data": {
