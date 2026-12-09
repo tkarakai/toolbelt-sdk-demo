@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.10.0 — 2026-12-09
 - Uses SDK 0.18.0 and shows ToolBelt 0.23.0's long-list features, each optional so older hosts are unaffected:
   - On the Actions tab, a fixture item's drawer is sent only when you select the item (or the one beside it) or an agent reads it.
   - On the Tables tab, the queue's Done section has **Show 4 older**, which brings in older done fixtures four at a time.
