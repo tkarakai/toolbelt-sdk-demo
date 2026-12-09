@@ -22,6 +22,7 @@ export const ACTIONS={
  'queue-up':{effect:'write'},
  'queue-down':{effect:'write'},
  'queue-unread':{effect:'write'},
+ 'queue-more':{effect:'view',describe:'The Done section’s Show older button: shows 4 more older done fixtures, in this copy of the screen only.'},
  // Views.
  'add-label':{effect:'write',describe:'Adds the next label kind as a filter (saved with the counter)'},
  'remove-label':{effect:'write',describe:'Removes the last label filter'},

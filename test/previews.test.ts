@@ -31,7 +31,7 @@ test('declarations: which actions describe themselves, and the pane field that s
 test('a change, an addition and a removal on the pane’s fields, and a removal of the whole row',async()=>{
  const t=await started();
  try{
-  await t.open('screen:actions',AGENT);
+  await t.open('screen:actions',AGENT);await t.drawers(AGENT);
   expect(await preview(t,'item-raise',{rowId:'i1'})).toEqual({text:'Raises **Water the fixture plant** from *Normal* to *High* priority. Only this in-memory fixture changes.',marks:[{kind:'change',row:'i1',form:'item-pane',field:'priority',from:'Normal',to:'High'}]});
   expect(await preview(t,'item-add-note',{rowId:'i2'})).toEqual({text:`Adds the note *${FIXTURE_NOTE}* to **Label the demo boxes**.`,marks:[{kind:'add',row:'i2',form:'item-pane',field:'note',to:FIXTURE_NOTE}]});
   expect(await preview(t,'item-clear-note',{rowId:'i1'})).toEqual({text:'Clears the note of **Water the fixture plant**. Revert in its history puts it back.',marks:[{kind:'remove',row:'i1',form:'item-pane',field:'note',from:'Every other day.'}]});

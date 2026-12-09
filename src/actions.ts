@@ -12,7 +12,7 @@
 // or is gone, and always refuses Rename, on purpose. The drawer's fields are a `write` form, so
 // ToolBelt records and reverts them itself. Each row's drawer ends with its `history` node (`ui.history`).
 // Every item is an in-memory fixture: nothing leaves the plugin.
-import {InvalidInput,PERSON,type Action,type Context,type EventInfo,type EventResult,type Node,type Origin,type PreviewResult,type RevertRecord,type Row,type View} from '@toolbelt/sdk';
+import {InvalidInput,PERSON,lazyPane,type Action,type Context,type EventInfo,type EventResult,type Node,type Origin,type PreviewResult,type RevertRecord,type Row,type View} from '@toolbelt/sdk';
 
 export type Priority='low'|'normal'|'high';
 export type Item={id:string,title:string,note:string,priority:Priority,done:boolean,added:number,/** A fixture share code: sensitive, so history masks it. */code:string};
@@ -102,7 +102,9 @@ export function visibleItems(a:ActionsState,view:View):Item[]{
 }
 
 /**
- * A row's pane: an inline property sheet (`item-pane`, a `write` form) that saves each field, then
+ * A row's pane, built only when ToolBelt asks for it (`lazyPane`, capability `ui.lazy-panes`): for the
+ * selected row and those beside it, and the rows an agent reads or acts on. Hosts without the
+ * capability get every row's pane, as before. The pane is an inline property sheet (`item-pane`, a `write` form) that saves each field, then
  * the row's history: the `history` node where the host offers `ui.history`, a note where it doesn't.
  */
 const pane=(i:Item,history:boolean):Node[]=>[
@@ -112,7 +114,7 @@ const pane=(i:Item,history:boolean):Node[]=>[
   {type:'text',id:'note',label:'Note',value:i.note,placeholder:'Add a note'},
   {type:'text',id:'code',label:'Share code',value:i.code,sensitive:true,placeholder:'No code'},
  ]},
- {type:'text',text:`${i.id} · ${i.done?'done':'open'} · each field saves as it changes: a write form, journaled, and an agent filling it asks you first unless you granted changes. ToolBelt marks each field an agent fills in View details. Priority is yours: agents use Raise priority.`,tone:'muted'},
+ {type:'text',text:`${i.id} · ${i.done?'done':'open'} · sent only while ToolBelt asks for it (ui.lazy-panes) · each field saves as it changes: a write form, journaled, and an agent filling it asks you first unless you granted changes. ToolBelt marks each field an agent fills in View details. Priority is yours: agents use Raise priority.`,tone:'muted'},
  history
   // ToolBelt fills the node with this row's records; whatever else it carries is replaced.
   ?{type:'card',id:`history-${i.id}`,title:'History',description:'Filled by ToolBelt. Revert asks you first.',children:[{type:'history',row:i.id,empty:'No changes recorded yet. Raise its priority, mark it done or edit a field above.'}]}
@@ -124,7 +126,7 @@ function itemsTable(a:ActionsState,view:View,composer:boolean,history:boolean):N
   id:i.id,
   cells:{title:{text:i.title,sub:i.note||undefined,style:i.done?{color:'muted'}:undefined},priority:{text:PRIORITIES.find(p=>p.value===i.priority)!.label,dot:PRIORITIES.find(p=>p.value===i.priority)!.dot},state:i.done?{text:'Done',tone:'success'}:'Open',added:{text:'',at:i.added}},
   actions:[i.done?'item-reopen':'item-done',...(higher(i.priority)?['item-raise']:[]),i.note?'item-clear-note':'item-add-note',...(composer?['item-rename']:[]),'item-new-code','item-copy','item-delete'],
-  pane:pane(i,history),
+  pane:lazyPane(()=>pane(i,history)),
  }));
  return {type:'table',id:'act-items',
   columns:[{key:'title',title:'Item',grow:true,minWidth:200,sortable:true},{key:'priority',title:'Priority',width:110,sortable:true},{key:'state',title:'State',width:90,sortable:true},{key:'added',title:'Added',width:110,optional:true,sortable:true,sortDesc:true}],

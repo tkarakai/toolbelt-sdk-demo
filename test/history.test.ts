@@ -67,7 +67,7 @@ test('the share code is recorded as sensitive, and only its revert payload keeps
 test('the drawer’s fields report nothing: ToolBelt records write-form fields itself',async()=>{
  const t=await started();
  try{
-  await t.open(S);
+  await t.open(S);await t.drawers();
   for(const [field,value] of [['title','Water the plants'],['priority','low'],['note','Weekly'],['code','FX-0000']] as const){
    const r=await act(t,'field',{form:'item-pane',field,value,rowId:'i1'});
    expect(r).toMatchObject({handled:true});expect(r.records).toEqual([]);
@@ -146,7 +146,7 @@ test('each drawer ends with its history node only where the host offers ui.histo
  expect(manifest.capabilities.required).not.toContain('ui.history');
  const t=await started();
  try{
-  await t.open(S);await t.open(S,AGENT);
+  await t.open(S);await t.open(S,AGENT);await t.drawers();await t.drawers(AGENT);
   for(const instance of [PERSON,AGENT]){
    const table=find(t.page(S,instance),'table','act-items');
    for(const row of table.rows){

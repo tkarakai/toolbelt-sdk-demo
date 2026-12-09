@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Uses SDK 0.18.0 and shows ToolBelt 0.23.0's long-list features, each optional so older hosts are unaffected:
+  - On the Actions tab, a fixture item's drawer is sent only when you select the item (or the one beside it) or an agent reads it.
+  - On the Tables tab, the queue's Done section has **Show 4 older**, which brings in older done fixtures four at a time.
+  - On the Forms tab, a new **Links** field has two keys (Blocks and Related) that pick from one shared list of fixtures instead of each listing them. Blocks suggests one and can't take another.
 
 ## 0.9.0 — 2026-12-07
 - Requires ToolBelt 0.20.0 (SDK 0.17.0). The menu bar quick view is gone: ToolBelt's popover now shows lines.
