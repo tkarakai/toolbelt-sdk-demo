@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.11.0 — 2026-12-12
 - Built with ToolBelt SDK 0.19.0 (was 0.18.0). An agent's change to a field (such as an Actions item's Note) is refused, instead of overwriting it, when the field changed since the agent read it (with ToolBelt 0.27.0); the coverage list and a test show it.
 
 ## 0.10.0 — 2026-12-09
