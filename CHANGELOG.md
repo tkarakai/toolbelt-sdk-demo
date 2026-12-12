@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Built with ToolBelt SDK 0.18.1 (was 0.18.0). Nothing changes in how the plugin looks or works.
 
 ## 0.10.0 — 2026-12-09
 - Uses SDK 0.18.0 and shows ToolBelt 0.23.0's long-list features, each optional so older hosts are unaffected:
