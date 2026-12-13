@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.12.0 — 2026-12-13
 - Built with ToolBelt SDK 0.21.0 (was 0.19.0). The Actions tab's revertible actions are declared `revertible: true`, the SDK's new spelling (`revert: true` still works, deprecated), and the coverage list and Per-record history card say so.
 
 ## 0.11.0 — 2026-12-12
