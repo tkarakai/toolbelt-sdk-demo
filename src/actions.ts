@@ -8,7 +8,7 @@
 // The pane's Priority field is the person's (`agent: false`): agents use Raise priority.
 // Per-record history: item actions report what they changed (`ctx.recorded`), field by field with
 // display text, whole rows added or removed, and the share code as `sensitive`. Those declared
-// `revert: true` are put back by `actionsRevert` (`onRevert`), which refuses a row that moved on since
+// `revertible: true` are put back by `actionsRevert` (`onRevert`), which refuses a row that moved on since
 // or is gone, and always refuses Rename, on purpose. The drawer's fields are a `write` form, so
 // ToolBelt records and reverts them itself. Each row's drawer ends with its `history` node (`ui.history`).
 // Every item is an in-memory fixture: nothing leaves the plugin.
@@ -202,7 +202,7 @@ function previewsCard(a:ActionsState):Node{
 /** The Per-record history card: what each item action records, which can be reverted, and the reverts answered. */
 function historyCard(a:ActionsState,history:boolean):Node{
  const revert=(r:RevertLog)=>({label:`${r.name} · ${r.row}`,value:r.outcome,mono:true,tone:r.outcome==='put back'?'success' as const:r.outcome.startsWith('refused')?'warning' as const:'danger' as const});
- return {type:'card',id:'history',title:'Per-record history',description:`Each item action reports what it changed, row by row (ctx.recorded): the field as the drawer labels it and from → to as you read it. Actions declared revert: true can be reverted later with onRevert, a change at a time. ${history?'Select an item: its drawer ends with its history (the history node, ui.history), filled by ToolBelt: newest first, who and when, the field and from → to, the share code masked. Revert asks you first, then puts the change back or shows why SDK Explorer refused. ToolBelt’s History screen lists every change.':'This host doesn’t offer ui.history, so the drawers show no history; a host with per-record history lists the changes on its History screen.'}`,
+ return {type:'card',id:'history',title:'Per-record history',description:`Each item action reports what it changed, row by row (ctx.recorded): the field as the drawer labels it and from → to as you read it. Actions declared revertible: true can be reverted later with onRevert, a change at a time. ${history?'Select an item: its drawer ends with its history (the history node, ui.history), filled by ToolBelt: newest first, who and when, the field and from → to, the share code masked. Revert asks you first, then puts the change back or shows why SDK Explorer refused. ToolBelt’s History screen lists every change.':'This host doesn’t offer ui.history, so the drawers show no history; a host with per-record history lists the changes on its History screen.'}`,
   children:[
    {type:'details',items:[
     {label:'Raise priority',value:'Priority, Normal → High · Revert puts it back unless Priority changed since',mono:true},
@@ -211,7 +211,7 @@ function historyCard(a:ActionsState,history:boolean):Node{
     {label:'New share code',value:'Share code, sensitive: true · shown as ••••••, only the revert payload keeps the code',mono:true},
     {label:'Delete, Clear items',value:'kind: remove · Revert puts the item back, unless it’s back already',mono:true},
     {label:'Add item, Add three, Save, Undo',value:'kind: add · no revert payload, so no Revert: delete the item instead',mono:true},
-    {label:'Rename…',value:'declared revert: true, but onRevert always refuses, with a message',mono:true},
+    {label:'Rename…',value:'declared revertible: true, but onRevert always refuses, with a message',mono:true},
     {label:'Drawer fields',value:'Title, Priority, Note and Share code: a write form, so ToolBelt records them itself (an edit shows once its 10 s journal window closes) and reverts them unless the field changed since',mono:true},
     {label:'Forms tab',value:'its write form’s fields are recorded by ToolBelt too, with no row',mono:true},
     {label:'Snapshots',value:'history: { exclude: ["cache"] } · see Lifecycle',mono:true},
@@ -305,7 +305,7 @@ export function actionsEvent(a:ActionsState,name:string,payload:any,c:Effects,{i
   case'item-new-code':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');setField(c,i,'code',nextCode(a));return;}
   case'preview-decline':case'preview-slow':case'preview-none':a.previewRuns[name]=(a.previewRuns[name]??0)+1;return {data:{runs:a.previewRuns[name]}};
   case'item-rename':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');const text=String(payload?.text??'').trim();if(!text)throw Error('A title can’t be empty');if(text===i.title)return;
-   // Revertible-looking (declared `revert: true`, with a payload), but `actionsRevert` always refuses it.
+   // Revertible-looking (declared `revertible: true`, with a payload), but `actionsRevert` always refuses it.
    c.recorded({row:i.id,field:'Title',from:i.title,to:text,revert:{op:'rename',title:i.title} satisfies Revert});i.title=text;return;}
   case'item-copy':case'item-copy-id':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');c.copy(name==='item-copy'?i.title:i.id);return;}
   case'item-delete':{const i=find(a,payload?.rowId);if(!i)return false;a.items=a.items.filter(x=>x!==i);removed(c,i);return;}
