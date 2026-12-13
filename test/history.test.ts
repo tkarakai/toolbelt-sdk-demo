@@ -201,6 +201,6 @@ test('snapshots leave out cache/, where SDK Explorer really writes a rebuildable
 });
 
 test('every declared revertible action is one whose records the Actions tab explains',()=>{
- const revertible=Object.entries(ACTIONS).filter(([,a])=>'revert'in a&&a.revert).map(([id])=>id).sort();
+ const revertible=Object.entries(ACTIONS).filter(([,a])=>'revertible'in a&&a.revertible===true).map(([id])=>id).sort();
  expect(revertible).toEqual(['clear-items','item-add-note','item-clear-note','item-delete','item-done','item-new-code','item-raise','item-rename','item-reopen','items-done']);
 });

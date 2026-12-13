@@ -54,7 +54,7 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},
   // Approval previews: describes an agent's change before the person allows it. Reads only.
   async onPreview(surface,name,payload){const r=surface==='screen:actions'?await actionsPreview(state.actions,name,payload,state.hostCapabilities.includes('ui.history')):'unknown';return r==='unknown'?null:r;},
-  // Per-record history: the person reverts a record of an action declared `revert: true`.
+  // Per-record history: the person reverts a record of an action declared `revertible: true`.
   onRevert(record,c){
    try{actionsRevert(state.actions,record,c);}
    catch(error){revertAnswered(state.actions,record,`${error instanceof InvalidInput?'refused':'failed'}: ${(error as Error).message}`);c.invalidate();throw error;}

@@ -20,7 +20,9 @@ test('every action id and form is declared, used, and none is a built-in event n
  const t=await started();
  try{
   const hello=t.host.messages.find(m=>m.type==='hello');if(hello?.type!=='hello')throw Error('No hello');
-  expect(hello.declarations.actions).toEqual(ACTIONS);expect(hello.declarations.forms).toEqual(FORMS);
+  // The SDK sends a revertible action with the older `revert: true` too, for hosts that read only that.
+   const wire=Object.fromEntries(Object.entries(ACTIONS).map(([id,a])=>[id,'revertible'in a&&a.revertible?{...a,revert:true}:a]));
+   expect(hello.declarations.actions).toEqual(wire);expect(hello.declarations.forms).toEqual(FORMS);
   for(const id of Object.keys(ACTIONS))expect(RESERVED_EVENTS as readonly string[]).not.toContain(id);
   expect(ACTIONS['restore-samples']).toEqual({effect:'write',agent:false});
   expect(FORMS['item-draft'].effect).toBe('view');expect(FORMS['item-pane'].effect).toBe('write');
