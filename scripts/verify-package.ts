@@ -55,6 +55,7 @@ try {
     redeclared = false,
     agentView = false,
     floatingPanel = false,
+    inView = false,
     agentData = false,
     navigated = false,
     previewed = false,
@@ -84,6 +85,8 @@ try {
           msg.declarations?.actions?.["item-raise"]?.revert === true && msg.declarations?.history?.exclude?.[0] === "cache";
       if (msg.type === "ready") {
         ready = true;
+        // The screen in view (`in-view`): the floating bar's suggestion names it.
+        send({ type: "in-view", view: { plugin: "package-check", name: "Package check", screen: "main", title: "Main" } });
         for (const s of m.screens)
           send({ type: "open", surface: `screen:${s.id}`, instance: "person" });
         send({ type: "open", surface: "floating", instance: "person" });
@@ -95,6 +98,8 @@ try {
         // Asking from the bar grows it into a panel with the answer.
         if (msg.surface === "floating" && msg.tree.mode === "panel" && JSON.stringify(msg.tree).includes("A canned answer"))
           floatingPanel = true;
+        if (msg.surface === "floating" && msg.tree.suggestions?.some((s: { id: string; meta?: string }) => s.id === "floating-page-view" && s.meta === "Package check · Main"))
+          inView = true;
         if (rendered.size === surfaces && !deferred) {
           deferred = true;
           // An agent's search is applied by the SDK to its own instance only.
@@ -164,6 +169,7 @@ try {
     !redeclared ||
     !agentView ||
     !floatingPanel ||
+    !inView ||
     !agentData ||
     !navigated ||
     !previewed ||
@@ -178,7 +184,7 @@ try {
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), views in an agent instance, redeclaration, all screens and the floating window (bar to panel), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

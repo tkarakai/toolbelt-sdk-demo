@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Built with ToolBelt SDK 0.24.0 (was 0.21.0). The floating window (⌘J) has an **In view** page, also under Try as **What's in view?**: it shows live which plugin and screen the main window has open behind the window (name and id of each, or "Nothing in view" on Settings, History or with no window open) and lists the last six changes, so switching away and back shows. It needs ToolBelt 0.34.0 (`in-view`, optional); on older versions the page says so. The minimum ToolBelt version is unchanged.
 
 ## 0.12.0 — 2026-12-13
 - Built with ToolBelt SDK 0.21.0 (was 0.19.0). The Actions tab's revertible actions are declared `revertible: true`, the SDK's new spelling (`revert: true` still works, deprecated), and the coverage list and Per-record history card say so.

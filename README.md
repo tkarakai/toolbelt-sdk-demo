@@ -14,7 +14,9 @@ as its removable seed; the host preserves disable/removal choices across app upg
 
 The Gallery, Tables, Views, Actions, Lines, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
 `i`, `f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
-over any screen, with canned answers. SDK Explorer needs ToolBelt 0.20.0 or newer (plugin
+over any screen, with canned answers. Its **In view** page (and the bar's "What's in view?") shows
+live which plugin and screen the main window has open behind it, with the last six changes
+(`in-view`, ToolBelt 0.34.0 or newer; older hosts get an explanation). SDK Explorer needs ToolBelt 0.20.0 or newer (plugin
 protocol 3).
 Use host settings and controls for themes, zoom, resizing, keyboard navigation and reduced
 motion. [Coverage](docs/coverage.md) maps public SDK features to their scenarios.

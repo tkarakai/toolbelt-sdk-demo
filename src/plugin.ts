@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {initialState,screen,event,viewChanged,type State} from './scenarios';
 import {sampleLines} from './lines';
 import {declarations,savedLabelKinds,SCREENS} from './views';
-import {floating,floatingEvent,floatingVoice} from './floating';
+import {floating,floatingEvent,floatingInView,floatingVoice} from './floating';
 import {ACTIONS,FORMS} from './declarations';
 import {actionsPreview,actionsRevert,instanceClosed,instanceOpened,outcome,recordEvent,revertAnswered} from './actions';
 
@@ -49,6 +49,8 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(_c:unknown,view:Parameters<typeof screen>[2])=>screen(id,state,view)])),floating:()=>floating(state.floating,state.hostCapabilities)},
   // The fixture voice (`ui.voice`): counts the audio it hears and plays a tone back. Nothing is kept.
   voice:floatingVoice(state.floating),
+  // The screen in view (`in-view`): the floating window's In view page shows it and its last changes.
+  onInView(inView,c){floatingInView(state.floating,inView);c.invalidate('floating');},
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},
