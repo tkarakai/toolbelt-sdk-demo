@@ -49,7 +49,8 @@ Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen
 `screen:output`, `screen:lifecycle` and `floating`. There is no `quick` render: ToolBelt 0.20.0 shows lines in the popover. Event handlers update fixture state and
 invalidate open surfaces. `src/floating.ts` owns the floating window: its tree, its events (routed
 by surface in `src/plugin.ts`), its in-memory state and the fixture voice (`floatingVoice`); its busy flag
-and the work log are timers. The event log retains up to 50 entries, including `onView` changes.
+and the work log are timers. `onInView` hands the screen in view to `floatingInView`, which keeps it and
+its last six changes for the In view page, and invalidates `floating`. The event log retains up to 50 entries, including `onView` changes.
 Forms, dialogs, fixture items, output and deferral are in-memory fixtures; the counter and the
 label kinds are persisted. Every event, revert and shutdown writes them. Each write also rebuilds
 `cache/summary.json` from the state (write-then-rename), as does start. The definition declares
@@ -168,6 +169,10 @@ plays a generated tone.
 
 `ui.lines` is optional: the Lines tab shows a plain-text explanation and its rows without it.
 
+`in-view` (ToolBelt 0.34.0) is optional. ToolBelt tells only plugins whose manifest declares it which
+screen the main window shows. Without it `onInView` never runs, the floating window's In view page
+says so and the bar's suggestion reads "Not offered".
+
 The long-list capabilities (ToolBelt 0.23.0) are optional:
 
 - `ui.lazy-panes`: the Actions items' drawers are built with `lazyPane`, so only the rows ToolBelt
@@ -212,7 +217,7 @@ speaks protocol 3. It opens all eight screens and the floating window (asking fr
 grow it into a panel) for `person` and the Views
 screen for an agent instance, and checks the declarations in hello, a result for every event, an agent's write returning data,
 navigation tagged with its event, lines (an empty set at start, the eight samples once sent, a `leaves`
-button from surface `lines` navigating to its row), an agent's SDK-applied search, a redeclaration, preparation
+button from surface `lines` navigating to its row), the screen in view named by the floating bar after an `in-view` message, an agent's SDK-applied search, a redeclaration, preparation
 deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts` and `test/lines.test.ts` drive the real
 definition through the SDK's `fakeHost` (`test/host.ts`), which rejects undeclared ids as ToolBelt does. Unit tests
 cover node/field inventory, event behavior, row ordering, idempotent initialization and
@@ -225,4 +230,4 @@ scenario must remain safe with disposable resources.
 Follow the [release procedure](releases.md). Local builds create files only; merging a validated release PR authorizes CI publication. Published bytes are immutable; corrections require a new version.
 
 SDK Explorer requires ToolBelt 0.20.0 or newer (plugin protocol 3, SDK 0.18.0). Its long-list
-scenarios need ToolBelt 0.23.0 and fall back on older hosts.
+scenarios need ToolBelt 0.23.0 and its In view page ToolBelt 0.34.0; both fall back on older hosts.

@@ -8,13 +8,18 @@
 // - `ui.floating-meter`: a fixture context ring that fills with each answer; without it, the
 //   subtitle says "context N%".
 // - `ui.voice`: a microphone beside the box; without it, no microphone.
-import type {Action,Context,Message,Node,Suggestion,VoicePlayed,VoiceStart,VoiceState} from '@toolbelt/sdk';
+// - `in-view`: the In view page and the bar's "What’s in view?" say which screen the main window
+//   shows behind this window, with the last few changes; without it, they say the host doesn't tell.
+import type {Action,Context,InView,Message,Node,Suggestion,VoicePlayed,VoiceStart,VoiceState} from '@toolbelt/sdk';
 
-export type FloatingPage='chat'|'form'|'list';
+export type FloatingPage='chat'|'form'|'list'|'view';
+/** A change of the screen in view (`in-view`): when, and what the main window showed from then on (null: none of a plugin's screens). */
+export type InViewChange={seq:number,at:number,view:InView|null};
 /** A voice session: how much audio it heard, and the clip it's playing, if any. */
 type VoiceSession={session:string,heard:number,shownAt:number,state:VoiceState,muted:boolean,playing?:string,clips:number};
 export type FloatingState={mode:'bar'|'panel',page:FloatingPage,messages:Message[],busy:boolean,fields:{title:string,size:string,pinned:boolean},
- /** A work log is playing (`working`). */working:boolean,/** The fixture context, 0–1. */context:number,/** The earlier messages were loaded. */earlier:boolean,voice?:VoiceSession,timers:ReturnType<typeof setTimeout>[]};
+ /** A work log is playing (`working`). */working:boolean,/** The fixture context, 0–1. */context:number,/** The earlier messages were loaded. */earlier:boolean,voice?:VoiceSession,
+ /** The screen in view (`ctx.inView`), kept by `onInView`, and its last changes, newest first. */inView:InView|null,inViewLog:InViewChange[],timers:ReturnType<typeof setTimeout>[]};
 type Effects=Pick<Context,'invalidate'|'toast'>;
 
 /** How long simulated work keeps the sidebar item spinning. */
@@ -23,10 +28,12 @@ export const BUSY_MS=3000;
 export const STEP_MS=[0,1200,2000,2800,4400];
 /** Seconds of heard audio between the voice's tones. */
 export const TONE_EVERY_S=3;
+/** How many changes of the screen in view the In view page keeps. */
+export const IN_VIEW_LOG=6;
 const START=Date.now();
 const MINUTE=60_000;
 
-export const initialFloating=():FloatingState=>({mode:'bar',page:'chat',messages:[],busy:false,fields:{title:'Fixture window',size:'medium',pinned:false},working:false,context:0,earlier:false,timers:[]});
+export const initialFloating=():FloatingState=>({mode:'bar',page:'chat',messages:[],busy:false,fields:{title:'Fixture window',size:'medium',pinned:false},working:false,context:0,earlier:false,inView:null,inViewLog:[],timers:[]});
 
 /** Earlier "chats", shown under Continue with the time they were last used. */
 const RECENT=[{id:'floating-recent-1',label:'Which fixtures are overdue?',metaAt:START-12*MINUTE},{id:'floating-recent-2',label:'Summarize the demo queue',metaAt:START-26*60*MINUTE}];
@@ -64,18 +71,45 @@ function context(f:FloatingState,caps:readonly string[],subtitle:string){
  return{subtitle,meter:{value:f.context,label:`Fixture context ${pct}% full`,detail:'Grows with each answer: amber from 40%, red from 65%',tone:f.context>=0.65?'danger' as const:f.context>=0.4?'warning' as const:'default' as const,busy:f.working}};
 }
 
+/** A screen in view as people read it ("OnTrack · Tasks"), or what null means. */
+const seen=(v:InView|null)=>v?`${v.name} · ${v.title}`:'Nothing in view';
+/** The bar's suggestion for the In view page: its `meta` is what's in view right now. */
+const inViewSuggestion=(f:FloatingState,caps:readonly string[]):Suggestion=>({id:'floating-page-view',label:'What’s in view?',icon:'eye',group:'Try',meta:caps.includes('in-view')?seen(f.inView):'Not offered'});
+
+/**
+ * The In view page (`in-view`): the plugin and screen the main window shows behind this window, as
+ * `onInView` last said, and the last changes. Without the capability it says so: `ctx.inView` stays null.
+ */
+function inViewPage(f:FloatingState,caps:readonly string[]):Node[]{
+ const how:Node={type:'markdown',text:'Declare the capability `in-view` in the manifest (required or optional). `ctx.inView` is then `{ plugin, name, screen, title }` or `null`, and `onInView(inView, ctx)` runs when it changes.'};
+ if(!caps.includes('in-view'))return[{type:'empty',title:'This ToolBelt doesn’t say what’s in view',description:'It needs ToolBelt 0.34.0 or newer. Here ctx.inView stays null and onInView never runs.',icon:'eye-off'},how];
+ const v=f.inView;
+ const now:Node=v?{type:'details',items:[{label:'Plugin',value:v.name},{label:'Plugin id',value:v.plugin,mono:true},{label:'Screen',value:v.title},{label:'Screen id',value:v.screen,mono:true}]}
+  :{type:'empty',title:'Nothing in view',description:'The main window shows none of a plugin’s screens (Settings, History), or no window is open.',icon:'eye-off'};
+ const log:Node=f.inViewLog.length?{type:'list',id:'floating-in-view-log',items:f.inViewLog.map(e=>({id:`in-view-${e.seq}`,title:seen(e.view),...(e.view?{subtitle:`${e.view.plugin} · ${e.view.screen}`}:{}),icon:e.view?'eye':'eye-off',metaAt:e.at}))}
+  :{type:'text',text:'No change yet.',tone:'muted'};
+ // What's in view and its log come first, so both show without scrolling; the how-to closes the page.
+ return[now,{type:'text',text:`The last ${IN_VIEW_LOG} changes. Open another plugin, screen or Settings behind this window: floating windows never count.`,tone:'muted'},log,how];
+}
+
+/** The screen in view changed (`onInView`): keeps it and logs the change, newest first. */
+export function floatingInView(f:FloatingState,view:InView|null){
+ f.inView=view;f.inViewLog=[{seq:(f.inViewLog[0]?.seq??0)+1,at:Date.now(),view},...f.inViewLog].slice(0,IN_VIEW_LOG);
+}
+
 /** The `floating` surface's tree, for a host offering `caps`. */
 export function floating(f:FloatingState,caps:readonly string[]=[]):Node{
- const actions:Action[]=[{id:'floating-new',label:'New chat',icon:'square-pen'},{id:'floating-page-form',label:'Form',icon:'sliders-horizontal'},{id:'floating-page-list',label:'List',icon:'list'},{id:'floating-busy',label:'Simulate work',icon:'loader'}];
+ const actions:Action[]=[{id:'floating-new',label:'New chat',icon:'square-pen'},{id:'floating-page-form',label:'Form',icon:'sliders-horizontal'},{id:'floating-page-list',label:'List',icon:'list'},{id:'floating-page-view',label:'In view',icon:'eye'},{id:'floating-busy',label:'Simulate work',icon:'loader'}];
  const ask=composer(f,caps);
- if(f.mode==='bar')return{type:'floating',mode:'bar',busy:f.busy||f.working,suggestions:SUGGESTIONS,children:[ask]};
+ if(f.mode==='bar')return{type:'floating',mode:'bar',busy:f.busy||f.working,suggestions:[...SUGGESTIONS,inViewSuggestion(f,caps)],children:[ask]};
  const steps=caps.includes('ui.conversation-steps');
  const more=caps.includes('ui.conversation-more')&&f.messages.length&&!f.earlier?{more:{id:'floating-earlier',label:`Show ${EARLIER.length} earlier messages`}}:{};
  const chat:Node={type:'conversation',id:'floating-chat',empty:'Ask something below.',messages:steps?f.messages:withoutSteps(f.messages),...more,...(steps?{working:f.working}:{})};
  const children:Node[]=f.page==='chat'?[chat,ask]
   :f.page==='form'?[{type:'text',text:'In a floating window, labels stack above their controls without a card. The panel scrolls like a page.',tone:'muted'},{type:'form',id:'floating-form',fields:[{type:'text',id:'title',label:'Title',value:f.fields.title},{type:'select',id:'size',label:'Size',value:f.fields.size,options:[{value:'small',label:'Small'},{value:'medium',label:'Medium'},{value:'large',label:'Large'}]},{type:'switch',id:'pinned',label:'Pinned',value:f.fields.pinned,description:'A fixture switch; nothing changes.'}]}]
+  :f.page==='view'?inViewPage(f,caps)
   :[{type:'list',id:'floating-list',items:ROWS}];
- return{type:'floating',mode:'panel',...context(f,caps,{chat:'Fixture chat',form:'Form',list:'List'}[f.page]),busy:f.busy||f.working,actions,children};
+ return{type:'floating',mode:'panel',...context(f,caps,{chat:'Fixture chat',form:'Form',list:'List',view:'In view'}[f.page]),busy:f.busy||f.working,actions,children};
 }
 
 const grow=(f:FloatingState)=>{f.context=Math.min(0.95,f.context+0.12);};
@@ -113,6 +147,7 @@ export function floatingEvent(f:FloatingState,name:string,payload:any,c:Effects)
   case'floating-new':stop(f);f.mode='bar';f.page='chat';f.messages=[];f.earlier=false;f.context=0;break;
   case'floating-page-form':f.mode='panel';f.page='form';break;
   case'floating-page-list':f.mode='panel';f.page='list';break;
+  case'floating-page-view':f.mode='panel';f.page='view';break;
   case'floating-busy':if(f.busy)break;f.busy=true;setTimeout(()=>{f.busy=false;c.invalidate('floating');},BUSY_MS);c.toast('Working for a few seconds: minimize the window to see its sidebar item spin, then a dot.');break;
   case'floating-pick':c.toast(`Picked ${String(payload?.rowId??payload?.item??'a row')}`);break;
   case'field':{const field=String(payload?.field),value=payload?.value;if(field==='title'||field==='size')f.fields[field]=String(value??'');else if(field==='pinned')f.fields.pinned=value===true;break;}
