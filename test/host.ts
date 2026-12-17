@@ -1,7 +1,7 @@
 // SDK Explorer's real definition behind the SDK's fake host, which checks what ToolBelt checks:
 // message validation and undeclared action or form ids (`invalid`, `rejected`).
-import {PERSON,type Node,type PluginMessage,type ViewState} from '@toolbelt/sdk';
-import {fakeHost} from '@toolbelt/sdk/testing';
+import {PERSON,ServiceCallError,type Node,type PluginMessage,type ServiceCaller,type ServiceState,type ViewState} from '@toolbelt/sdk';
+import {fakeHost,type FakeService} from '@toolbelt/sdk/testing';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -28,12 +28,14 @@ export const find=<T extends Node['type']>(tree:Node,type:T,id:string)=>walk(tre
 /**
  * A started plugin with its own data folder (`saved` seeds `demo.json`; `close()` removes it), and helpers to open
  * instances, send events (an `agent:` instance's come from an agent) and read accepted trees. The host
- * offers every manifest capability, or `capabilities` when given.
+ * offers every manifest capability, or `capabilities` when given. `services` fakes the services it
+ * uses (`selfServices()` routes its echo calls to itself, as ToolBelt does).
  */
-export async function started(state:State=initialState(),saved?:unknown,capabilities:string[]=[...manifest.capabilities.required,...manifest.capabilities.optional]){
+export async function started(state:State=initialState(),saved?:unknown,capabilities:string[]=[...manifest.capabilities.required,...manifest.capabilities.optional],services?:(host:()=>ReturnType<typeof fakeHost>)=>Record<string,FakeService>){
  const data=mkdtempSync(join(tmpdir(),'sdk-demo-test-'));process.env.TOOLBELT_DATA_DIR=data;
  if(saved!==undefined)writeFileSync(join(data,'demo.json'),JSON.stringify(saved));
- const host=fakeHost(sdkExplorer(state));
+ let host:ReturnType<typeof fakeHost>;
+ host=fakeHost(sdkExplorer(state),services?{services:services(()=>host)}:{});
  const close=host.close;host.close=()=>{close();rmSync(data,{recursive:true,force:true});};
  await host.hello(capabilities);
  const renders=(surface:string,instance:string)=>host.messages.filter((m):m is Extract<PluginMessage,{type:'render'}>=>m.type==='render'&&m.surface===surface&&m.instance===instance);
@@ -44,3 +46,20 @@ export async function started(state:State=initialState(),saved?:unknown,capabili
  const drawers=(instance=PERSON,ids=state.actions.items.map(i=>i.id))=>host.panes('screen:actions',{'act-items':ids},instance);
  return {host,state,data,renders,page,table,event,drawers,open:(surface:string,instance=PERSON,view?:ViewState)=>host.open(surface,instance,view)};
 }
+
+/** SDK Explorer as ToolBelt names it when it calls a service (`caller`). */
+export const SELF:ServiceCaller={plugin:manifest.id,name:manifest.name,repo:manifest.repo};
+/** What ToolBelt tells a plugin that uses a service nobody provides. */
+export const NOBODY:ServiceState={state:'unavailable',reason:'No installed plugin provides explorer-missing 1.0.'};
+/**
+ * The services SDK Explorer uses, as ToolBelt serves them: echo is its own, so its calls go to its
+ * own echo with itself as the caller (any method: echo answers unknown ones), and explorer-missing
+ * has no provider.
+ */
+export const selfServices=(host:()=>ReturnType<typeof fakeHost>):Record<string,FakeService>=>{
+ const relay=(method:string)=>async(params:unknown)=>{const a=await host().call('echo',method,params,{caller:SELF});if(!a.ok)throw new ServiceCallError(a.error.code,a.error.message);return a.data;};
+ return {
+  echo:{state:{state:'available',provider:{id:manifest.id,name:manifest.name,version:manifest.version,api:'1.0.0'}},methods:{echo:relay('echo'),shout:relay('shout')}},
+  'explorer-missing':{state:NOBODY},
+ };
+};

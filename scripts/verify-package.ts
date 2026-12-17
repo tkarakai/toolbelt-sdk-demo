@@ -63,7 +63,13 @@ try {
     reverted = false,
     linesCleared = false,
     linesSent = false,
-    lineLeft = false;
+    lineLeft = false,
+    served = false,
+    forgotten = false,
+    selfCalled = false;
+  /** Services: SDK Explorer's own calls to echo, relayed back to it as ToolBelt does (ToolBelt's id → its id). */
+  const relayed = new Map<string, string>();
+  let echoId = "";
   const results = new Map<string, { handled: boolean; error?: string; data?: unknown }>();
   let addId = "", goId = "", raiseId = "", reviewId = "";
   const surfaces = m.screens.length + 1;
@@ -92,6 +98,22 @@ try {
         send({ type: "open", surface: "floating", instance: "person" });
         send({ type: "open", surface: "screen:views", instance: agent });
         send({ type: "open", surface: "screen:actions", instance: agent });
+        // Services: another plugin calls echo, then ToolBelt asks echo to forget it.
+        send({ type: "service-call", id: "check-echo", service: "echo", method: "echo", params: { text: "Hi" }, caller: { plugin: "package-check", name: "Package check", repo: "example/package-check" } });
+      }
+      // SDK Explorer uses its own echo: ToolBelt passes the call back to it, naming it as the caller.
+      if (msg.type === "service-call") {
+        const id = `relay-${msg.id}`;
+        relayed.set(id, msg.id);
+        send({ type: "service-call", id, service: msg.service, method: msg.method, params: msg.params, caller: { plugin: m.id, name: m.name, repo: m.repo } });
+      }
+      if (msg.type === "service-result") {
+        if (relayed.has(msg.id)) send({ ...msg, id: relayed.get(msg.id) });
+        if (msg.id === "check-echo") {
+          served = msg.ok && msg.data?.text === "Hi" && msg.data?.caller?.plugin === "package-check";
+          send({ type: "service-forget", id: "check-forget", service: "echo", caller: { plugin: "package-check", name: "Package check", repo: "example/package-check" } });
+        }
+        if (msg.id === "check-forget") forgotten = msg.ok;
       }
       if (msg.type === "render") {
         if (msg.instance === "person") rendered.add(msg.surface);
@@ -116,6 +138,7 @@ try {
           raiseId = event("screen:actions", "person", "item-raise", { rowId: "i1" });
           // Lines: the tab sends its samples; a line's `leaves` button (surface "lines") navigates to its row.
           event("screen:lines", "person", "lines-send", { rowId: "lines-about" });
+          echoId = event("screen:services", "person", "services-echo", { rowId: "services-echo" });
           reviewId = event("lines", "person", "line-review", { rowId: "ln-deploy" });
           event("screen:lifecycle", "person", "defer");
           send({ type: "prepare", requestId: "blocked", reason: "upgrade" });
@@ -127,6 +150,7 @@ try {
         redeclared = true;
       if (msg.type === "result") {
         results.set(msg.id, msg);
+        if (msg.id === echoId) selfCalled = msg.handled && msg.data?.answer?.caller?.plugin === m.id;
         if (msg.id === addId && msg.handled && typeof (msg.data as { id?: unknown })?.id === "string") agentData = true;
         const record = msg.records?.[0];
         if (msg.id === raiseId && record?.field === "Priority" && record.from === "Normal" && record.to === "High") {
@@ -178,13 +202,16 @@ try {
     !linesCleared ||
     !linesSent ||
     !lineLeft ||
+    !served ||
+    !forgotten ||
+    !selfCalled ||
     !existsSync(join(data, "cache", "summary.json")) ||
     results.size !== ids ||
     [...results.values()].some((r) => r.error)
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

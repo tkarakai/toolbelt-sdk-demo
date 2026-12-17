@@ -12,8 +12,8 @@ approve execution. Enable prereleases when selecting a prerelease. You can also 
 built archive in ToolBelt's plugin development mode. Toolbelt can include this same prebuilt package
 as its removable seed; the host preserves disable/removal choices across app upgrades.
 
-The Gallery, Tables, Views, Actions, Lines, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
-`i`, `f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
+The Gallery, Tables, Views, Actions, Lines, Services, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
+`i`, `s`, `f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
 over any screen, with canned answers. Its **In view** page (and the bar's "What's in view?") shows
 live which plugin and screen the main window has open behind it, with the last six changes
 (`in-view`, ToolBelt 0.34.0 or newer; older hosts get an explanation). SDK Explorer needs ToolBelt 0.20.0 or newer (plugin
@@ -51,6 +51,20 @@ place without a toast, and Review… opens the Lines tab with the row selected a
 names a Delete backup button whose action is destructive, so ToolBelt drops it. The tab lists the
 same fixtures as rows with the same ids. SDK Explorer sends no lines until you ask, **Clear lines**
 removes them, and a restart clears them too.
+
+The Actions tab's **Swipe actions** card shows swipe actions (`ui.row-swipe`, ToolBelt 0.41.0 or newer):
+on a touch screen, such as ToolBelt on a phone, swiping a fixture row right reveals its next step and
+left finishing or putting it off, at most three a side. Pulling all the way runs the first, unless
+it's destructive: on a done row Delete comes first and only shows. Every action stays in the row's ⋯
+menu, and the rows say what a swipe would reveal.
+
+The **Services** tab shows plugins providing services to each other (`services`, ToolBelt 0.41.0 or
+newer). SDK Explorer provides `echo` and calls it itself, which needs no permission: the tab shows the
+answer with the `caller` ToolBelt set, a service nobody provides (`unavailable` with the reason), and a
+call failing each way (`busy`, `invalid`, `too-large`, `unknown`, `undeclared`). Echo keeps each
+caller's call count in memory and shows "Forgotten: …" when ToolBelt asks it to delete one. The tab
+explains how a second plugin sees `unauthorized`, the Settings → Plugins → Services section and Stop
+with "also delete". On older ToolBelt both say what they need.
 
 Lifecycle's Defer switch simulates an unsafe operation. Preparation reports a reason until
 you turn it off, allowing authors to inspect the host's deferred-upgrade behavior. The

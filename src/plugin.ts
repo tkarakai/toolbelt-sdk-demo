@@ -1,7 +1,8 @@
 import {dataDir,InvalidInput,packageRoot,payload,type Context,type EventResult,type PluginDefinition} from '@toolbelt/sdk';
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {initialState,screen,event,viewChanged,type State} from './scenarios';
+import {initialState,logEvent,screen,event,viewChanged,type State} from './scenarios';
+import {ECHO,echoService,serviceStateChanged,servicesEvent,USED} from './services';
 import {sampleLines} from './lines';
 import {declarations,savedLabelKinds,SCREENS} from './views';
 import {floating,floatingEvent,floatingInView,floatingVoice} from './floating';
@@ -36,12 +37,16 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   forms:FORMS,
   // Snapshots of the data folder leave out the rebuildable cache: changes in it don't count, and a restore leaves it as it is.
   history:{exclude:[CACHE]},
+  // Services it provides (manifest services.provides): echo, which it also calls itself.
+  services:{[ECHO]:echoService(state.services,c=>c.invalidate('screen:services'))},
   start(c){
    state.hostCapabilities=[...c.capabilities];state.sandbox=c.sandbox;mkdirSync(dataDir(),{recursive:true});
    if(existsSync(file())){const saved=JSON.parse(readFileSync(file(),'utf8'));state.count=Number(saved.count)||0;state.labelKinds=savedLabelKinds(saved.labelKinds)??state.labelKinds;}
    state.packageFixture=readFileSync(payload("example.txt"),"utf8").trim();state.packagePath=packageRoot();c.badge(state.count);
    // Lines start empty: the Lines tab sends the samples when the person asks.
    pushLines(c);
+   // What ToolBelt says about the services it uses comes once it's ready (onServiceState); until then they read unavailable.
+   for(const id of USED)serviceStateChanged(state.services,id,c.services.state(id));
    rebuild();
   },
   prepare:async()=>({ready:!state.defer,...(state.defer?{reason:'SDK Explorer simulated unsafe operation. Turn off Defer in Lifecycle.'}:{})}),
@@ -51,6 +56,7 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   voice:floatingVoice(state.floating),
   // The screen in view (`in-view`): the floating window's In view page shows it and its last changes.
   onInView(inView,c){floatingInView(state.floating,inView);c.invalidate('floating');},
+  onServiceState(service,status,c){serviceStateChanged(state.services,service,status);c.invalidate('screen:services');},
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},
@@ -62,9 +68,17 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
    catch(error){revertAnswered(state.actions,record,`${error instanceof InvalidInput?'refused':'failed'}: ${(error as Error).message}`);c.invalidate();throw error;}
    revertAnswered(state.actions,record,'put back');c.invalidate();save();
   },
-  onEvent(surface,name,payload,c,info){
+  async onEvent(surface,name,payload,c,info){
    let result:EventResult;
-   try{result=surface==='floating'?(floatingEvent(state.floating,name,payload,c)?undefined:false):event(state,name,payload,c,info);}
+   try{
+    if(surface==='floating')result=floatingEvent(state.floating,name,payload,c)?undefined:false;
+    else{
+     // The Services tab's calls wait for their answer; everything else is handled at once.
+     const served=await servicesEvent(state.services,name,payload,c);
+     if(served==='unknown')result=event(state,name,payload,c,info);
+     else{logEvent(state,name,payload,info);result=served;c.invalidate();}
+    }
+   }
    catch(error){recordEvent(state.actions,surface,name,info,outcome(undefined,error));c.invalidate('screen:actions');throw error;}
    recordEvent(state.actions,surface,name,info,outcome(result));c.invalidate('screen:actions');
    // Whatever changed the Lines fixtures (a row, a line's button, a toast's Undo), the popover gets the new set.
