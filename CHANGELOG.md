@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.14.0 — 2026-12-17
 - Forms › Links' pickers find fixtures by topic too (ToolBelt 0.43.0, `ui.tag-search`, optional): type “tidy up” and pause, and the cleaning fixtures follow under **Related fixtures**, though no fixture has those words; “offline” shows the group's note alone. Older ToolBelt finds by words only, as before.
 
 ## 0.13.0 — 2026-12-17
