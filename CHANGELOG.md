@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.13.0 — 2026-12-17
 - Built with ToolBelt SDK 0.31.0 (was 0.21.0); the minimum ToolBelt version is still 0.20.0.
 - The Actions tab has a **Swipe actions** card (ToolBelt 0.41.0, `ui.row-swipe`, optional). On a touch screen, swiping a fixture row right reveals its next step (Start, Reopen, Flag) and swiping left finishing or putting it off (Done, Snooze, Delete), at most three a side: inbox rows also offer Archive, which only the row's ⋯ menu has. Pulling a row all the way runs the side's first action, except on a done row, where Delete comes first and only shows. Each row says what a swipe reveals; on older ToolBelt the card says swiping needs 0.41.0.
 - A new **Services** tab (⌘S; ToolBelt 0.41.0, `services`, optional) shows plugins providing services to each other. SDK Explorer provides an `echo` service and calls it itself, which needs no permission: **Call echo** shows the answer and the caller ToolBelt named. The tab also shows a service no plugin provides, with ToolBelt's reason, and buttons that make a call fail each way (busy, invalid, too large, unknown method, undeclared service). Echo keeps how many calls each plugin made, in memory, and shows "Forgotten: …" when ToolBelt asks it to delete what it keeps for one. The tab explains how a second plugin sees "not allowed yet", Settings → Plugins → Services and Stop with "also delete". On older ToolBelt the tab says what it needs.
