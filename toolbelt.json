@@ -50,7 +50,9 @@
       "ui.section-more",
       "ui.rich-tag-picker",
       "ui.catalog-values",
-      "in-view"
+      "in-view",
+      "ui.row-swipe",
+      "services"
     ]
   },
   "data": {
@@ -92,6 +94,12 @@
       "shortcut": "i"
     },
     {
+      "id": "services",
+      "title": "Services",
+      "icon": "plug",
+      "shortcut": "s"
+    },
+    {
       "id": "forms",
       "title": "Forms",
       "icon": "sliders-horizontal",
@@ -121,5 +129,27 @@
   ],
   "agent": {
     "access": "act"
+  },
+  "services": {
+    "provides": [
+      {
+        "id": "echo",
+        "api": "1.0.0",
+        "title": "Echo (SDK Explorer)",
+        "description": "Answers with the text a plugin sends and who sent it. Keeps how many calls each plugin made and its last text, in memory, until asked to forget."
+      }
+    ],
+    "uses": [
+      {
+        "id": "echo",
+        "api": "1.0",
+        "purpose": "Calls its own echo to show a service call, its answer and each way a call fails"
+      },
+      {
+        "id": "explorer-missing",
+        "api": "1.0",
+        "purpose": "Shows what a plugin sees when no installed plugin provides a service it uses"
+      }
+    ]
   }
 }

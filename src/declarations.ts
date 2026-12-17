@@ -76,6 +76,25 @@ export const ACTIONS={
  'line-undo':{effect:'write',describe:'Reopens the fixture Done just closed'},
  'line-review':{effect:'view',describe:'Shows the Lines tab with the fixture selected and its Review dialog open'},
  'line-delete':{effect:'destructive',describe:'Removes the Lines fixture from the table until Restore fixtures'},
+ // Actions, Swipe actions card (`ui.row-swipe`): row actions a swipe reveals on touch screens; each is also in the row's menu.
+ 'swipe-start':{effect:'write',describe:'Moves the swipe fixture to Working'},
+ 'swipe-reopen':{effect:'write',describe:'Moves the done swipe fixture back to the Inbox'},
+ 'swipe-flag':{effect:'write',describe:'Flags the swipe fixture'},
+ 'swipe-unflag':{effect:'write',describe:'Removes the swipe fixture’s flag'},
+ 'swipe-done':{effect:'write',describe:'Marks the swipe fixture done'},
+ 'swipe-snooze':{effect:'write',describe:'Snoozes the swipe fixture'},
+ 'swipe-delete':{effect:'destructive',describe:'Removes the swipe fixture from the table until Restore fixtures'},
+ 'swipe-archive':{effect:'write',describe:'Archives the swipe fixture, which leaves the table until Restore fixtures'},
+ 'swipe-restore':{effect:'write',describe:'Puts every swipe fixture back as it started'},
+ // Services (`services`): each calls a service through ToolBelt and lists the outcome on the tab.
+ // Echo is SDK Explorer's own; nothing leaves SDK Explorer.
+ 'services-echo':{effect:'write',describe:'Calls SDK Explorer’s own echo service with the Text to send; echo counts the call for its caller'},
+ 'services-busy':{effect:'write',describe:'Calls echo with busy: true, which echo refuses as busy'},
+ 'services-invalid':{effect:'write',describe:'Calls echo with { text: 42 }, which echo refuses as invalid'},
+ 'services-large':{effect:'write',describe:'Calls echo with params over 1 MiB, which are refused as too-large'},
+ 'services-unknown':{effect:'write',describe:'Calls a method echo doesn’t have (shout), which fails as unknown'},
+ 'services-undeclared':{effect:'write',describe:'Calls a service the manifest doesn’t list in services.uses, which ToolBelt refuses as undeclared'},
+ 'services-missing':{effect:'write',describe:'Calls explorer-missing, which no plugin provides, so it fails as unavailable'},
  // Floating window: agents act on screens only, so these are the person's (`agent: false` keeps
  // them out of agents' lists of each screen's actions).
  'floating-ask':{effect:'view',agent:false},
@@ -103,6 +122,8 @@ export const FORMS={
  /** A fixture item's row pane: each field saves as it changes. Priority is the person's: agents use Raise priority. */
  'item-pane':{effect:'write',fields:{priority:{agent:false,describe:'Use Raise priority (item-raise), which shows a preview before you allow it.'}}},
  'floating-form':{effect:'write'},
+ /** The Services tab's text for Call echo: a draft only the next call reads. */
+ 'echo-form':{effect:'view'},
 } satisfies Record<string,FormDeclaration>;
 
 export type ActionId=keyof typeof ACTIONS;

@@ -15,6 +15,8 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/actions.ts` | The Actions screen: effects, forms, results, the events and instances panels, their fixture items, and the items' records, reverts (`actionsRevert`) and history node |
 | `src/views.ts` | View declarations (from data), the Views screen and its fixture tasks |
 | `src/lines.ts` | The Lines screen: the sample lines (`ui.lines`), their fixtures as rows, the buttons' events and the Review dialog |
+| `src/swipe.ts` | The Actions tab's Swipe actions card (`ui.row-swipe`): its fixtures, the row actions with their sides, what a swipe reveals and the events |
+| `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, and what echo keeps per caller |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
 | `toolbelt.json` | Stable identity, compatibility, capabilities, screens, assets and migration |
@@ -45,7 +47,7 @@ negotiated host capabilities, records `ctx.sandbox` (sandbox mode: ToolBelt set 
 the text fixture through `payload()`. Package-root, payload and sandbox information are shown by the
 Lifecycle scenario.
 
-Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen:actions`, `screen:lines`, `screen:forms`,
+Render functions cover `screen:gallery`, `screen:table`, `screen:views`, `screen:actions`, `screen:lines`, `screen:services`, `screen:forms`,
 `screen:output`, `screen:lifecycle` and `floating`. There is no `quick` render: ToolBelt 0.20.0 shows lines in the popover. Event handlers update fixture state and
 invalidate open surfaces. `src/floating.ts` owns the floating window: its tree, its events (routed
 by surface in `src/plugin.ts`), its in-memory state and the fixture voice (`floatingVoice`); its busy flag
@@ -87,6 +89,41 @@ dialog for the instance that sent the event; the dialog's buttons act on the fix
 `line-delete` is declared `destructive`: one sample line names it so that ToolBelt drops the button,
 and only the row offers it, with a confirmation. `ui.lines` is optional: without it the tab says so,
 disables Send and Clear, and `ctx.lines` sends nothing.
+
+## Swipe actions
+
+The Actions tab's Swipe actions card (`src/swipe.ts`), after the fixture items, draws a fixture table whose row actions carry `swipe`:
+Start, Reopen, Flag and Unflag `leading`; Done, Snooze, Delete (destructive, with `confirm`) and
+Archive `trailing`, in that order. Each row's `actions` are what its state offers (`offers`), so an
+inbox row offers four trailing actions and a swipe reveals three, and a done row's first trailing
+action is Delete, which a full swipe only reveals. `revealed` applies ToolBelt's rules (the offered
+swipe actions in the table's order, enabled and not switches, at most three a side; the first runs on
+a full swipe unless destructive) to write what a swipe reveals into the rows' cells and drawer, for
+mouse and keyboard users and older hosts. A revealed button sends the row action's usual
+`{ rowId }` event; `swipeEvent` acts only when the row still offers that action. The fixtures are
+in memory. `ui.row-swipe` is optional: older hosts ignore `swipe`, and the card says what it needs.
+
+## Services
+
+SDK Explorer provides `echo` (manifest `services.provides`, API 1.0.0) and uses it, with
+`explorer-missing`, which no plugin provides (`services.uses`). `echoService` (`src/services.ts`) is
+the provider: `echo` checks its params (`{ text: string }`, at most 500 characters, else
+`InvalidInput`), throws `ServiceCallError("busy")` when they say `busy: true`, and answers `{ text,
+caller, calls }`. It keeps each caller's count and last text by repository and plugin id, in memory;
+`forget` deletes a caller's record and logs "Forgotten: …" for the tab.
+
+As a consumer, `start` reads `ctx.services.state` for both services it uses (unavailable until
+ToolBelt says) and `onServiceState` keeps them current. The tab's buttons are `servicesEvent`:
+`onEvent` awaits the call, which ToolBelt passes back to SDK Explorer's own echo (a plugin may use a
+service it provides itself without a permission); the SDK runs service calls outside the event
+queue, so an event can wait on its own provider. Each button makes one call fail its own way:
+`busy`, `invalid`, `too-large` (the SDK refuses params over `LIMITS.serviceBytes` before sending),
+`unknown` (no method `shout`), `undeclared` (`explorer-undeclared` isn't in `services.uses`) and
+`unavailable` (`explorer-missing`). A failed call is still a handled event whose `data` carries the
+code; the tab lists the last eight calls. `unauthorized` and the Settings section need a second
+plugin, so the tab explains them. `services` is optional: without it every call fails as
+`unavailable` in the SDK and the tab says so. The clean-archive check calls echo as another plugin,
+asks it to forget that caller and relays SDK Explorer's own call back to it.
 
 ## Views and instances
 
@@ -169,6 +206,9 @@ plays a generated tone.
 
 `ui.lines` is optional: the Lines tab shows a plain-text explanation and its rows without it.
 
+`ui.row-swipe` and `services` (ToolBelt 0.41.0) are optional. Older hosts ignore an action's `swipe`
+and the manifest's `services`, so neither raises the minimum ToolBelt.
+
 `in-view` (ToolBelt 0.34.0) is optional. ToolBelt tells only plugins whose manifest declares it which
 screen the main window shows. Without it `onInView` never runs, the floating window's In view page
 says so and the bar's suggestion reads "Not offered".
@@ -213,12 +253,13 @@ Use this authoring pattern:
    descriptor/checksums, then execute the extracted package without a source checkout.
 
 Run typecheck, unit tests and clean-archive verification after changes. The archive check
-speaks protocol 3. It opens all eight screens and the floating window (asking from its bar must
+speaks protocol 3. It opens all nine screens and the floating window (asking from its bar must
 grow it into a panel) for `person` and the Views
 screen for an agent instance, and checks the declarations in hello, a result for every event, an agent's write returning data,
 navigation tagged with its event, lines (an empty set at start, the eight samples once sent, a `leaves`
-button from surface `lines` navigating to its row), the screen in view named by the floating bar after an `in-view` message, an agent's SDK-applied search, a redeclaration, preparation
-deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts` and `test/lines.test.ts` drive the real
+button from surface `lines` navigating to its row), echo answering another plugin and forgetting it, SDK Explorer's
+call to its own echo, the screen in view named by the floating bar after an `in-view` message, an agent's SDK-applied search, a redeclaration, preparation
+deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts`, `test/lines.test.ts`, `test/swipe.test.ts` and `test/services.test.ts` drive the real
 definition through the SDK's `fakeHost` (`test/host.ts`), which rejects undeclared ids as ToolBelt does. Unit tests
 cover node/field inventory, event behavior, row ordering, idempotent initialization and
 both optional-capability branches. Use ToolBelt's plugin development mode for real rendering, mouse,
@@ -230,4 +271,5 @@ scenario must remain safe with disposable resources.
 Follow the [release procedure](releases.md). Local builds create files only; merging a validated release PR authorizes CI publication. Published bytes are immutable; corrections require a new version.
 
 SDK Explorer requires ToolBelt 0.20.0 or newer (plugin protocol 3, SDK 0.18.0). Its long-list
-scenarios need ToolBelt 0.23.0 and its In view page ToolBelt 0.34.0; both fall back on older hosts.
+scenarios need ToolBelt 0.23.0, its In view page ToolBelt 0.34.0, and its swipe actions and Services
+tab ToolBelt 0.41.0; all fall back on older hosts.
