@@ -8,6 +8,7 @@ import {declarations,savedLabelKinds,SCREENS} from './views';
 import {floating,floatingEvent,floatingInView,floatingVoice} from './floating';
 import {ACTIONS,FORMS} from './declarations';
 import {linkSearch} from './tag-search';
+import {askClosed,askPreview} from './ask';
 import {actionsPreview,actionsRevert,instanceClosed,instanceOpened,outcome,recordEvent,revertAnswered} from './actions';
 
 /** A folder in the data folder that snapshots leave out (`history.exclude`): what's in it is rebuilt from the state. */
@@ -60,11 +61,12 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   onServiceState(service,status,c){serviceStateChanged(state.services,service,status);c.invalidate('screen:services');},
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
-  onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);c.invalidate('screen:actions');},
+  onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);if(surface==='screen:actions')askClosed(state.ask,instance);c.invalidate('screen:actions');},
   // A catalog the plugin searches (`ui.tag-search`): Forms › Links' pickers find fixtures by topic too. Reads only.
   onTagSearch:(catalog,query)=>catalog==='links'?linkSearch(query):null,
   // Approval previews: describes an agent's change before the person allows it. Reads only.
-  async onPreview(surface,name,payload){const r=surface==='screen:actions'?await actionsPreview(state.actions,name,payload,state.hostCapabilities.includes('ui.history')):'unknown';return r==='unknown'?null:r;},
+  // Delete project's preview is a summary with what its dialog picked (agent.preview-summary, agent.summary-choices).
+  async onPreview(surface,name,payload,_c,{instance}){if(surface==='screen:actions'&&name==='ask-confirm')return askPreview(state.ask,instance);const r=surface==='screen:actions'?await actionsPreview(state.actions,name,payload,state.hostCapabilities.includes('ui.history')):'unknown';return r==='unknown'?null:r;},
   // Per-record history: the person reverts a record of an action declared `revertible: true`.
   onRevert(record,c){
    try{actionsRevert(state.actions,record,c);}

@@ -63,6 +63,11 @@ export const ACTIONS={
  'preview-slow':{effect:'write',describe:'Counts a run in the Approval previews card. Its preview takes 3 s, so ToolBelt shows this line instead',preview:true},
  'preview-none':{effect:'write',describe:'Counts a run in the Approval previews card. Its preview returns null, so ToolBelt shows this line',preview:true},
  'items-done':{effect:'write',revertible:true},
+ 'add-lines':{effect:'write',describe:'Adds an item per line of the text (a pasted list: at most 20) and returns their ids'},
+ // Dialogs that ask: a question with no default before a delete, and an approval that shows the answer.
+ 'ask-open':{effect:'view',describe:'Opens the Delete project dialog in this instance'},
+ 'ask-confirm':{effect:'destructive',describe:'Deletes the fixture project, and its items too when the dialog says so',preview:true},
+ 'ask-restore':{effect:'write',describe:'Puts the fixture project and its items back as they started'},
  'go-views':{effect:'view',describe:'Shows the Views tab with an overdue task selected'},
  'fail-on-purpose':{effect:'view',describe:'Fails with an error; nothing changes'},
  decline:{effect:'view',describe:'Answers not handled; nothing changes'},
@@ -112,7 +117,11 @@ export const ACTIONS={
 
 export const FORMS={
  /** Forms: every field saves as it changes. */
- preferences:{effect:'write'},
+ preferences:{effect:'write',fields:{
+  // What a label doesn't say, for agents (ToolBelt newer than 0.34.0 gives it in the map), by tag ids.
+  labels:{describe:'Tags: priority (High, Medium or Low), area (Docs or any text), flag (no value: marks it flagged), status (Todo, Doing or Done). Fixtures only.'},
+  repeat:{describe:'A repeat rule as text ("every 2 weeks on Monday"), or settled: a new one each time the last is settled. Fixtures only.'},
+ }},
  /** The Forms body's segmented control: plugin state, not a view control. */
  mode:{effect:'write'},
  /** The fixture dialog's note: a draft nothing saves. */
@@ -124,6 +133,8 @@ export const FORMS={
  'floating-form':{effect:'write'},
  /** The Services tab's text for Call echo: a draft only the next call reads. */
  'echo-form':{effect:'view'},
+ /** The Delete project dialog's question: a draft until Delete project. */
+ 'ask-form':{effect:'view'},
 } satisfies Record<string,FormDeclaration>;
 
 export type ActionId=keyof typeof ACTIONS;

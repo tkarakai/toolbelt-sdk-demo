@@ -3,6 +3,12 @@
 ## Unreleased
 - The Tables tab's queue is drawn as a document: no lines between rows or tinted section headers, and rounded hovered and selected rows. Each queue fixture shows its effort as an orange tag in one of five shades, from Huge (the full color) to Tiny (the lightest). The Forms tab's Labels field shades its Priority values the same way (High, Medium, Low). The Gallery says that **I** and **D** count an event and open the dialog, as their toolbar buttons show. Older ToolBelt draws the usual table and tags.
 
+- The Actions tab has a **Dialogs that ask** card (ToolBelt 0.38.0 to 0.40.0, each part optional). **Delete project…** opens a dialog about a fixture project: the project stands out at the top, the question "What happens to the 3 items under it?" offers two cards, Keep them and Delete them too (in red), with nothing picked yet, and a framed warning says nothing real is deleted. Delete project stays off until you pick an answer. When an AI agent deletes it, ToolBelt's approval shows the answer it picked and the items that answer reaches. **Restore fixture** brings it all back. Older ToolBelt shows a dropdown with Keep them picked and an ordinary list and card.
+- Mark done on an item that's done already (or on rows that all are) now answers "already so" instead of reporting a change, so ToolBelt tells an agent nothing changed and records nothing (ToolBelt 0.37.0). The Results card shows it.
+- The Actions tab's Fixture items card has a one-line box that adds an item; paste a list into it and each line becomes an item (ToolBelt 0.41.0). Older ToolBelt takes one line.
+- The Forms tab has a **Repeats** field: a repeat rule counted from the Due date, with quick picks, "Doesn't repeat" and "As soon as I settle it", an answer that isn't a rule (ToolBelt 0.39.0). Its description reads the rule and its next three dates. Older ToolBelt gets a plain-text field.
+- AI agents reading the Forms tab learn what each Labels tag means and what Repeats takes.
+
 ## 0.14.0 — 2026-12-17
 - Forms › Links' pickers find fixtures by topic too (ToolBelt 0.43.0, `ui.tag-search`, optional): type “tidy up” and pause, and the cleaning fixtures follow under **Related fixtures**, though no fixture has those words; “offline” shows the group's note alone. Older ToolBelt finds by words only, as before.
 

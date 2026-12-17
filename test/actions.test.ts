@@ -30,7 +30,7 @@ test('every action id and form is declared, used, and none is a built-in event n
   // Every surface renders for the person and an agent without a rejection; dialogs open too.
   for(const id of SCREENS){await t.open(`screen:${id}`);await t.open(`screen:${id}`,'agent:check');}
   await t.open('floating');await t.drawers();await t.drawers('agent:check');
-  await t.event('screen:actions',PERSON,'new-item');await t.event('screen:gallery','agent:check','open-dialog');
+  await t.event('screen:actions',PERSON,'new-item');await t.event('screen:actions','agent:check','ask-open');await t.event('screen:gallery','agent:check','open-dialog');
   for(const page of ['form','list','view'])await t.event('floating',PERSON,`floating-page-${page}`);
   // A chat with messages offers its earlier ones (ui.conversation-more).
   await t.event('floating',PERSON,'floating-ask',{composer:'floating-ask',text:'Hello'});

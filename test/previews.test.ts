@@ -19,7 +19,7 @@ async function preview(t:Started,name:string,payload?:unknown,timeout?:number){
 
 test('declarations: which actions describe themselves, and the pane field that stays the person’s',()=>{
  const previewed=Object.entries(ACTIONS).filter(([,d])=>'preview'in d&&d.preview).map(([id])=>id).sort();
- expect(previewed).toEqual(['add-three','item-add-note','item-clear-note','item-delete','item-raise','preview-decline','preview-none','preview-slow']);
+ expect(previewed).toEqual(['add-three','ask-confirm','item-add-note','item-clear-note','item-delete','item-raise','preview-decline','preview-none','preview-slow']);
  // The fallbacks show describe, so every action whose preview can be missing has one. (Plain
  // comparisons: Bun's asymmetric matchers write into the object they're compared with.)
  for(const id of ['preview-decline','preview-slow','preview-none']){const d=ACTIONS[id as keyof typeof ACTIONS] as {effect:string,describe?:string};expect(d.effect).toBe('write');expect(typeof d.describe).toBe('string');}

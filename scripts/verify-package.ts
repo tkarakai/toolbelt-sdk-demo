@@ -66,12 +66,15 @@ try {
     lineLeft = false,
     served = false,
     forgotten = false,
-    selfCalled = false;
+    selfCalled = false,
+    summarized = false,
+    alreadySo = false,
+    pasted = false;
   /** Services: SDK Explorer's own calls to echo, relayed back to it as ToolBelt does (ToolBelt's id → its id). */
   const relayed = new Map<string, string>();
   let echoId = "";
   const results = new Map<string, { handled: boolean; error?: string; data?: unknown }>();
-  let addId = "", goId = "", raiseId = "", reviewId = "";
+  let addId = "", goId = "", raiseId = "", reviewId = "", unchangedId = "", pasteId = "";
   const surfaces = m.screens.length + 1;
   const rendered = new Set<string>();
   const agent = "agent:package-check";
@@ -88,7 +91,9 @@ try {
         declared = msg.protocol === 3 && "screen:views" in (msg.declarations?.views ?? {}) && msg.declarations?.actions?.["add-item"]?.effect === "write" && msg.declarations?.forms?.["item-pane"]?.effect === "write" &&
           msg.declarations?.actions?.["item-raise"]?.preview === true && msg.declarations?.forms?.["item-pane"]?.fields?.priority?.agent === false &&
           // Per-record history: a revertible action, and the snapshot exclusion.
-          msg.declarations?.actions?.["item-raise"]?.revert === true && msg.declarations?.history?.exclude?.[0] === "cache";
+          msg.declarations?.actions?.["item-raise"]?.revert === true && msg.declarations?.history?.exclude?.[0] === "cache" &&
+          // Dialogs that ask: a previewed destructive submit; a field agents read a description of.
+          msg.declarations?.actions?.["ask-confirm"]?.preview === true && typeof msg.declarations?.forms?.preferences?.fields?.labels?.describe === "string";
       if (msg.type === "ready") {
         ready = true;
         // The screen in view (`in-view`): the floating bar's suggestion names it.
@@ -140,6 +145,14 @@ try {
           event("screen:lines", "person", "lines-send", { rowId: "lines-about" });
           echoId = event("screen:services", "person", "services-echo", { rowId: "services-echo" });
           reviewId = event("lines", "person", "line-review", { rowId: "ln-deploy" });
+          // An event that finds things as it wants them answers unchanged (event.unchanged): i3 is done already.
+          unchangedId = event("screen:actions", "person", "item-done", { rowId: "i3" });
+          // A pasted list (ui.composer-lines) adds an item per line.
+          pasteId = event("screen:actions", "person", "add-lines", { composer: "items-paste", text: "First pasted\nSecond pasted" });
+          // Dialogs that ask: the agent picks an answer; the approval's summary says what was picked (agent.summary-choices).
+          event("screen:actions", agent, "ask-open");
+          event("screen:actions", agent, "field", { form: "ask-form", field: "under", value: "delete" });
+          send({ type: "preview", id: "preview-ask", surface: "screen:actions", instance: agent, name: "ask-confirm", origin: "agent", agent: "Package check" });
           event("screen:lifecycle", "person", "defer");
           send({ type: "prepare", requestId: "blocked", reason: "upgrade" });
         }
@@ -151,6 +164,8 @@ try {
       if (msg.type === "result") {
         results.set(msg.id, msg);
         if (msg.id === echoId) selfCalled = msg.handled && msg.data?.answer?.caller?.plugin === m.id;
+        if (msg.id === unchangedId) alreadySo = msg.handled && msg.unchanged === true;
+        if (msg.id === pasteId) pasted = msg.handled && (msg.data as { ids?: unknown[] })?.ids?.length === 2;
         if (msg.id === addId && msg.handled && typeof (msg.data as { id?: unknown })?.id === "string") agentData = true;
         const record = msg.records?.[0];
         if (msg.id === raiseId && record?.field === "Priority" && record.from === "Normal" && record.to === "High") {
@@ -164,6 +179,8 @@ try {
       }
       if (msg.type === "preview" && msg.id === "preview-raise")
         previewed = String(msg.text).startsWith("Raises **Water the fixture plant**") && msg.marks?.[0]?.kind === "change" && msg.marks[0].field === "priority" && msg.marks[0].to === "High";
+      if (msg.type === "preview" && msg.id === "preview-ask")
+        summarized = msg.summary?.verb === "Delete" && msg.summary?.choices?.[0]?.answer === "Delete them too" && msg.summary.choices[0].items?.length === 3;
       if (msg.type === "navigate" && msg.event === goId && msg.screen === "views") navigated = true;
       // Lines start empty; once sent, every line carries its row's id and the destructive button is still in the message (the host drops it).
       if (msg.type === "lines") {
@@ -205,13 +222,16 @@ try {
     !served ||
     !forgotten ||
     !selfCalled ||
+    !summarized ||
+    !alreadySo ||
+    !pasted ||
     !existsSync(join(data, "cache", "summary.json")) ||
     results.size !== ids ||
     [...results.values()].some((r) => r.error)
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

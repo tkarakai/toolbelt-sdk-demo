@@ -45,6 +45,8 @@ export type RevertLog={at:number,name:string,row:string,outcome:string};
 type Effects=Pick<Context,'invalidate'|'toast'|'copy'|'navigate'|'recorded'>;
 
 export const EVENT_LOG=8;
+/** The most items one paste adds. */
+export const PASTE_MAX=20;
 export const REVERT_LOG=5;
 export const GUIDE='https://github.com/tkarakai/toolbelt/blob/main/docs/plugins.md#actions-forms-and-events';
 const PRIORITIES:{value:Priority,label:string,dot:'slate'|'sky'|'red'}[]=[{value:'low',label:'Low',dot:'slate'},{value:'normal',label:'Normal',dot:'sky'},{value:'high',label:'High',dot:'red'}];
@@ -222,6 +224,14 @@ function historyCard(a:ActionsState,history:boolean):Node{
   ]};
 }
 
+/**
+ * A one-line composer (`single`) that adds an item. With `ui.composer-lines` it takes a pasted list
+ * (`lines: true`): the paste is one event, its text keeping the line breaks and indents. Older hosts
+ * run the lines together into the box.
+ */
+const pasteComposer=(lines:boolean):Node=>({type:'composer',id:'items-paste',action:action('add-lines','Add items'),single:true,...(lines?{lines:true}:{}),
+ placeholder:lines?'Add an item (↵), or paste a list: one item per line':'Add an item (↵)'});
+
 /** The New item dialog: a draft form (`view`) and Save, which writes. */
 function draftDialog(d:Draft):NonNullable<Extract<Node,{type:'page'}>['dialog']>{
  return {id:'new-item',title:'New item',description:'A draft in this instance only: typing changes nothing until Save. An agent fills it in its own copy without asking; Save asks.',
@@ -264,12 +274,12 @@ export function actionsPage(a:ActionsState,view:View,capabilities:readonly strin
      ...(tip?[{type:'text' as const,text:`Tip for ${view.instance}: only this instance shows it. Another person’s screen or an agent’s copy doesn’t, because Show tip is a view action.`,tone:'info' as const}]:[]),
     ]},
    {type:'card',id:'items',title:'Fixture items',description:`A sortable table in a card: the SDK keeps its sort in the view, and agents can return it to unsorted (sort: { "act-items": null }) to see the order items were added. Select a row to edit it in the drawer${capabilities.includes('ui.composer')?'; Rename asks for the new title':''}.`,
-    children:[itemsTable(a,view,capabilities.includes('ui.composer'),capabilities.includes('ui.history'))]},
+    children:[...(capabilities.includes('ui.composer')?[pasteComposer(capabilities.includes('ui.composer-lines'))]:[]),itemsTable(a,view,capabilities.includes('ui.composer'),capabilities.includes('ui.history'))]},
    previewsCard(a),
    historyCard(a,capabilities.includes('ui.history')),
    {type:'card',id:'results',title:'Results and navigation',description:'onEvent answers each event: nothing (handled), false (not handled) or { data }. A thrown error is the event’s error. Toasts, clipboard text and navigation sent while it runs carry the event’s id, so ToolBelt sends them to whoever acted: an agent gets them in its result.',
     actions:[action('go-views','Show on Views',{icon:'arrow-right'}),action('fail-on-purpose','Fail on purpose',{icon:'circle-x'}),action('decline','Decline',{icon:'circle-slash'})],
-    children:[lastEvent(log),eventsTable(log)]},
+    children:[{type:'text',text:'Already so: Mark done on items that are all done already answers { unchanged: true } (event.unchanged): handled, nothing changed, nothing recorded, and ToolBelt tells an agent “Already so”. Restore fixture on Dialogs that ask does the same when nothing moved.',tone:'muted'},lastEvent(log),eventsTable(log)]},
    person
     ?{type:'card',id:'instances',title:`Open instances · ${a.opened} opened, ${a.closed} closed`,description:'onOpen and onClose fire for every instance of every surface: every person’s screen shares “person”, and each agent acts in a copy of its own.',children:[instancesList(a)]}
     :{type:'card',id:'instances',title:'Your acting copy',description:`onOpen fired when ${view.instance} opened. The person’s screen lists every open instance and everyone’s events; this copy shows only its own.`,children:[]},
@@ -298,7 +308,8 @@ export function actionsEvent(a:ActionsState,name:string,payload:any,c:Effects,{i
   case'clear-items':{if(!a.items.length)return false;a.cleared=a.items;a.items=[];a.cleared.forEach(i=>removed(c,i));c.toast(`Cleared ${a.cleared.length} fixture items`,'default',{id:'undo-clear',label:'Undo',key:'cmd+z'});return;}
   case'undo-clear':{if(!a.cleared)return false;const ids=new Set(a.items.map(i=>i.id));const back=a.cleared.filter(i=>!ids.has(i.id));back.forEach(i=>added(c,i));a.items=[...back,...a.items];a.cleared=null;return;}
   case'restore-samples':a.items=samples();a.cleared=null;return;
-  case'item-done':case'item-reopen':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');setField(c,i,'done',name==='item-done');return;}
+  // Already so (`event.unchanged`): handled, nothing changed, nothing recorded. ToolBelt tells an agent “Already so”.
+  case'item-done':case'item-reopen':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');return setField(c,i,'done',name==='item-done')?undefined:{unchanged:true};}
   case'item-raise':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');const to=higher(i.priority);if(!to)return false;setField(c,i,'priority',to);return;}
   case'item-add-note':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');if(i.note)return false;setField(c,i,'note',FIXTURE_NOTE);return;}
   case'item-clear-note':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');if(!i.note)return false;setField(c,i,'note','');return;}
@@ -309,7 +320,14 @@ export function actionsEvent(a:ActionsState,name:string,payload:any,c:Effects,{i
    c.recorded({row:i.id,field:'Title',from:i.title,to:text,revert:{op:'rename',title:i.title} satisfies Revert});i.title=text;return;}
   case'item-copy':case'item-copy-id':{const i=find(a,payload?.rowId);if(!i)throw Error('That item is gone');c.copy(name==='item-copy'?i.title:i.id);return;}
   case'item-delete':{const i=find(a,payload?.rowId);if(!i)return false;a.items=a.items.filter(x=>x!==i);removed(c,i);return;}
-  case'items-done':{const ids:string[]=Array.isArray(payload?.rowIds)?payload.rowIds:[];let done=0;for(const id of ids){const i=find(a,id);if(i&&setField(c,i,'done',true))done++;}return {data:{done}};}
+  case'items-done':{const ids:string[]=Array.isArray(payload?.rowIds)?payload.rowIds:[];let done=0;for(const id of ids){const i=find(a,id);if(i&&setField(c,i,'done',true))done++;}return done?{data:{done}}:{unchanged:true};}
+  // A one-line composer that takes a pasted list (`ui.composer-lines`): each line becomes an item.
+  case'add-lines':{
+   const lines=String(payload?.text??'').split('\n').filter(l=>l.trim()).slice(0,PASTE_MAX);
+   if(!lines.length)throw new InvalidInput('Write a title, or paste a list: one item per line');
+   const ids=lines.map(l=>{const item=addItem(a,c,l.trim());const indent=l.length-l.trimStart().length;if(indent)item.note=`Indented ${indent} in the paste: the event keeps each line’s indent.`;return item.id;});
+   return {data:{ids}};
+  }
   case'go-views':c.navigate('views',{select:'t2'});return;
   case'fail-on-purpose':throw Error('A fixture failure: nothing changed');
   case'decline':return false;
@@ -406,6 +424,7 @@ const md=(s:string)=>s.replace(/([\\`*_[\]<>#])/g,'\\$1');
 export function outcome(result:EventResult|undefined,error?:unknown):string{
  if(error!==undefined)return `error: ${String((error as Error)?.message??error)}`;
  if(result===false)return 'not handled';
+ if(result&&typeof result==='object'&&result.unchanged)return 'unchanged (already so)';
  if(result&&typeof result==='object'&&'data'in result&&result.data!==undefined)return `data ${JSON.stringify(result.data)}`;
  return 'handled';
 }
