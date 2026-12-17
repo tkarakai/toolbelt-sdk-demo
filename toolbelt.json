@@ -53,7 +53,17 @@
       "ui.catalog-values",
       "in-view",
       "ui.row-swipe",
-      "services"
+      "services",
+      "ui.list-subject",
+      "ui.choice-cards",
+      "ui.select-unpicked",
+      "ui.card-boxed",
+      "agent.preview-summary",
+      "agent.summary-choices",
+      "event.unchanged",
+      "ui.composer-lines",
+      "ui.recurrence-field",
+      "ui.recurrence-choices"
     ]
   },
   "data": {

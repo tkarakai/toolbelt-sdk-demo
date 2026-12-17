@@ -15,6 +15,7 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/actions.ts` | The Actions screen: effects, forms, results, the events and instances panels, their fixture items, and the items' records, reverts (`actionsRevert`) and history node |
 | `src/views.ts` | View declarations (from data), the Views screen and its fixture tasks |
 | `src/lines.ts` | The Lines screen: the sample lines (`ui.lines`), their fixtures as rows, the buttons' events and the Review dialog |
+| `src/ask.ts` | The Actions tab's Dialogs that ask card: the fixture project, the Delete project dialog per instance (subject list, choice cards, boxed card), its events and its approval summary with what was picked (`askPreview`) |
 | `src/swipe.ts` | The Actions tab's Swipe actions card (`ui.row-swipe`): its fixtures, the row actions with their sides, what a swipe reveals and the events |
 | `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, and what echo keeps per caller |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
@@ -175,6 +176,15 @@ The Approval previews card's actions show each fallback: a decline with a reason
 the run. The row pane's Priority field is declared `agent: false` with a `describe` pointing to Raise
 priority; Title and Note stay open to agents, and ToolBelt marks the fields an agent fills.
 
+Dialogs that ask (`src/ask.ts`): Delete project… opens a per-instance dialog whose question has no
+default, and `onPreview` routes `ask-confirm` to `askPreview`, which answers a structured `summary`
+whose `choices` carry the instance's picked answer and the items it reaches. The SDK turns the
+summary into prose, or drops its choices, for hosts without the capabilities. Events that find
+nothing to do (Mark done on done items, Restore fixture when nothing moved) return `{ unchanged:
+true }`. SDK Explorer stays on protocol 3 declarations rather than declared mode (`declarePlugin`),
+which can't be mixed with them; required dialog fields, rule lists and lists on a row are declared
+mode only.
+
 Preparation normally returns ready. The Defer switch makes it return `ready: false` with
 a readable reason, demonstrating a safe retry boundary without external work. Shutdown
 persists the counter and has no external resource to stop.
@@ -223,6 +233,19 @@ The long-list capabilities (ToolBelt 0.23.0) are optional:
 - `ui.rich-tag-picker` and `ui.catalog-values`: the Forms Links field's two keys name the page's
   one `links` catalog and list no values. Without `ui.catalog-values` the SDK lists the catalog's
   values on each key; without `ui.rich-tag-picker` the keys are plain and list their values.
+
+The dialog, approval and field capabilities of ToolBelt 0.38.0–0.41.0 are optional, and the trees leave
+each property out without its capability:
+
+- `ui.list-subject`, `ui.choice-cards`, `ui.select-unpicked` and `ui.card-boxed`: the Delete project
+  dialog's subject list, cards with descriptions and tones, nothing picked (else Keep them), and the
+  boxed warning card.
+- `agent.preview-summary` and `agent.summary-choices`: the SDK sends the summary as prose, or without
+  its choices.
+- `event.unchanged`: the SDK sends it as plain handled.
+- `ui.composer-lines`: the Fixture items composer takes one line; without `ui.composer` it's left out.
+- `ui.recurrence-field` and `ui.recurrence-choices`: Forms › Repeats is a plain-text field without the
+  first and offers no As soon as I settle it without the second.
 
 `native.handoff` is optional. The manifest declares the harmless `handoff-count` action.
 A supporting native host can dismiss the popover before delivery; the plugin increments a

@@ -38,6 +38,12 @@ a description can be missing. A fixture item's Priority is yours: agents change 
 priority. Item actions also say what they changed, row by row, so ToolBelt 0.14.0's per-record
 history can list them. A fixture item's drawer ends with its history, and Revert puts a change back.
 SDK Explorer refuses when the item moved on since, and always refuses a Rename, to show a refusal.
+Mark done on an item that's done already says so (`event.unchanged`) instead of reporting a change,
+and the Fixture items card's one-line box takes a pasted list, an item per line (`ui.composer-lines`).
+The **Dialogs that ask** card's Delete project… asks what happens to the fixture project's items,
+with no answer picked (choice cards, a subject list and a boxed warning, ToolBelt 0.38.0–0.40.0). When an
+agent deletes it, ToolBelt's approval shows the answer picked and the items it reaches
+(`agent.summary-choices`).
 The share code is sensitive, so history masks it. Snapshots leave out a rebuildable `cache/` folder
 (Lifecycle explains it). Nothing an agent can do here reaches outside the
 plugin: its data is in-memory fixtures and the counter, and Open the SDK guide only says which
@@ -65,6 +71,10 @@ call failing each way (`busy`, `invalid`, `too-large`, `unknown`, `undeclared`).
 caller's call count in memory and shows "Forgotten: …" when ToolBelt asks it to delete one. The tab
 explains how a second plugin sees `unauthorized`, the Settings → Plugins → Services section and Stop
 with "also delete". On older ToolBelt both say what they need.
+
+The Forms tab's **Repeats** field is a repeat rule counted from Due, with presets and As soon as I
+settle it, an answer that isn't a rule (`ui.recurrence-field`, `ui.recurrence-choices`). Agents read
+what each Labels tag and Repeats take from the map (`describe`). Older ToolBelt gets a plain-text field.
 
 Lifecycle's Defer switch simulates an unsafe operation. Preparation reports a reason until
 you turn it off, allowing authors to inspect the host's deferred-upgrade behavior. The

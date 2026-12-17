@@ -32,6 +32,7 @@ inventory synchronized with the pinned public SDK.
 | forms | Actions: New item… opens a per-instance dialog with a draft form (`item-draft`, `view`) saved by Save (`write`); each item's row pane has an inline form (`item-pane`, `write`) that saves each field |
 | results | Actions: Add item, Add three, Save, Open the SDK guide and bulk Mark done return `data`; Fail on purpose throws (the result's `error`); Decline returns `false` (not handled). The Results card shows the last event's id, surface, origin (with the agent's name), instance and outcome, and the last eight events |
 | approval previews (`preview: true`, `onPreview`) | Actions: Raise priority marks the pane's Priority field as a `change` (Normal → High), Add note an `add` on Note, Clear note a `remove` on Note, Delete a `remove` of the whole row; Add three's `add` marks name rows not on screen yet, with `to` and `note`, so ToolBelt lists them under the text. The Approval previews card: Decline to describe returns `{ unavailable }` with a reason, Describe slowly answers after 3 s (past ToolBelt's 2 s, so it shows `describe`), Describe nothing returns `null` (no preview, `describe` shown). Raise priority, Add note and Clear note also decline for a stale payload. Tests use the fake host's `preview()`: text, marks, declines, and that describing sends nothing and changes no state |
+| approval summary (`agent.preview-summary`) and what a dialog picked (`agent.summary-choices`) | Actions, Dialogs that ask card: Delete project (`ask-confirm`, `destructive`, `preview: true`) answers `onPreview` with a `summary`: verb Delete, the project as its subject (`#P1`, chips for its 3 items and Fixture, `muted`), no changes, a `scope` line, and one `choice`: the dialog's question, the answer picked with its description and `tone` (`danger` for Delete them too, `change` for Keep them) and the items it reaches with `ref` and `depth`. It's `unavailable` with a reason until the dialog is open with an answer, and once the project is gone. Fallbacks (the SDK's): without `agent.preview-summary` the summary goes as Markdown prose; without `agent.summary-choices` it goes without `choices`. `test/ask.test.ts`, and the clean-archive check |
 | person-only field (`fields.<id>.agent: false`) | Actions: the row pane's Priority field (`item-pane`) is the person's, with a `describe` naming Raise priority; agents read it as "person only" and can't fill it, the person edits it as before |
 | agent's old values (`agent.field-expect`) | Actions: an agent's change to the row pane's Note carries what it read (`expect`); the SDK checks it against a fresh render before the handler runs and answers a `conflict` (with the value now) once the person changed it since, without calling SDK Explorer. Nothing in the plugin; `test/field-expect.test.ts` |
 | host fill marks | Actions: an agent filling the row pane's Title or Note (a `write` form) is asked first, and ToolBelt marks each filled field in View details itself; nothing in the plugin |
@@ -49,12 +50,19 @@ inventory synchronized with the pinned public SDK.
 | shared value catalogs (`ui.rich-tag-picker`, `ui.catalog-values`) | Forms: Links has two keys (Blocks, Related) naming the page's one `links` catalog (`tagCatalogs`: 12 fixtures in Open and Done groups) with no `values`; Blocks suggests F-3 and can't take F-12. The catalog is sent only on Forms. Fallbacks: without `ui.catalog-values` the SDK lists the catalog's values on each key; without `ui.rich-tag-picker` the keys are plain with their values |
 | a catalog the plugin searches (`ui.tag-search`, ToolBelt 0.43.0, optional) | Forms: Links' catalog has `search: true`, and `onTagSearch` (`src/tag-search.ts`) ranks its fixtures by a fixed list of topics: typing "tidy up" (no fixture's words) and pausing shows Tidy the table, Sort the queue, Rename the files and Clear the cache under Related fixtures; "offline" shows the group's note alone. Fallback: without the capability the catalog has no `search` and pickers find by words only |
 | choice control (`ui.choice-control`) | Views toolbar: Due with sections and descriptions, applied by the SDK as a page control |
+| subject list, choice cards, nothing picked, boxed card (`ui.list-subject`, `ui.choice-cards`, `ui.select-unpicked`, `ui.card-boxed`) | Actions, Dialogs that ask card: Delete project… (`ask-open`, `view`, per instance) opens a dialog whose `list` has `appearance: "subject"` (the project), whose `ask-form` (`view`) asks "What happens to the 3 items under it?" with a `select` of `appearance: "cards"` (Keep them, and Delete them too toned `danger`, each with a `description`) starting at `""` (nothing picked), and a `card` with `boxed: true` tinted `warning`. Delete project stays `disabled` until an answer is picked, and SDK Explorer refuses it with `InvalidInput` without one. Restore fixture puts the project back. Fallbacks: each property is left out without its capability (a plain list, a dropdown of labels only, Keep them picked from the start, the dialog's box). `test/ask.test.ts` |
+| already so (`event.unchanged`) | Actions: Mark done on an item that is done already, bulk Mark done on rows all done, and Restore fixture on Dialogs that ask when nothing moved return `{ unchanged: true }`: no records, and the Results card shows "unchanged (already so)". Fallback (the SDK's): plain handled. `test/unchanged-paste.test.ts`, the clean-archive check |
+| pasted lists (`ui.composer-lines`) | Actions, Fixture items card: a one-line composer (`single`, Add items) with `lines: true` adds an item per line of a pasted list (at most 20, returning their ids), noting an indented line's indent. Fallbacks: without `ui.composer-lines` the composer takes one line; without `ui.composer` it isn't shown. `test/unchanged-paste.test.ts`, the clean-archive check |
+| recurrence field (`ui.recurrence-field`), choices that aren't rules (`ui.recurrence-choices`) | Forms: Repeats is a `recurrence` field counted from Due (`anchor`), with three presets and `none` ("Doesn't repeat"); its description reads the rule with `describeRecurrence` and its next three dates after today with `occurrences`, as the popover lists them. With `ui.recurrence-choices` it offers As soon as I settle it (`settled`) too. A change is checked with `recurrenceProblem` and refused with `InvalidInput` when it's no rule, none or choice. Fallbacks: no `choices` (and `settled` refused); without `ui.recurrence-field`, a plain-text field reading the rule. `test/recurrence.test.ts` |
+| field descriptions for agents (`forms.<id>.fields.<id>.describe`, ToolBelt newer than 0.34.0) | Forms: `preferences` declares a `describe` for Labels (what each tag id means) and Repeats (what it takes, `settled` included), fields agents may fill. Older hosts ignore it. `test/recurrence.test.ts`, the clean-archive check |
 | text field | Forms: placeholder, description and fake sensitive value |
 | select/switch fields | Forms: options, value, description and toggles |
 | environment field | Forms: selected and secret entries with editable fixture keys/values |
 | rich fields (`ui.rich-fields`) | Forms: live-styled Markdown `textarea`, `datetime` with optional time, theme `color` swatches, freeform `combobox`, and `tags` pills with flag, lookup and freeform keys |
 | swipe actions (`Action.swipe`, `ui.row-swipe`) | Actions, Swipe actions card: Start, Reopen, Flag and Unflag are `leading`; Done, Snooze, Delete (destructive, `confirm`) and Archive `trailing`, each with an icon and a short label. Each row offers what its state allows, so an inbox row's swipe left reveals Done, Snooze and Delete (Archive, the fourth, stays in the ⋯ menu), and a done row's starts with Delete, which a full swipe only reveals. The rows' Swipe right and Swipe left columns and drawer say what a swipe reveals; the card says swiping is touch-only. A revealed button sends the usual `{ rowId }` event; Restore fixtures resets them. Fallback: older hosts ignore `swipe` and the card says it needs ToolBelt 0.41.0. `test/swipe.test.ts` |
 | sections, unread, drag (`ui.row-reorder`, `ui.row-select`) | Tables: a queue fixture with declared sections (empty text, collapsed Done, fixed and refusing sections, drop labels), unread rows cleared by `select`, and `reorder` moves between sections |
+| document tables (`appearance: "document"`) | Tables queue: drawn as a document, with no row lines or tinted section headers and rounded hovered and selected rows; the capability table above stays a grid. Older hosts ignore it |
+| tag shades (`Tag.shade`, `TagKey.shades`) | Tables queue: each fixture's Effort is an orange tag in one of five shades (Huge 1, Large 0.75, Medium 0.5, Small 0.25, Tiny 0), its drawer naming the shade. Forms: the Labels field's Priority key shades High, Medium and Low (1, 0.5, 0) in its pills and picker. Older hosts ignore them and draw the usual tint |
 | modifier keys (`ui.modifier-keys`) | Tables queue: ⌥↑/⌥↓ move fixtures within a section and ⇧U marks one unread |
 | option list (`ui.options-field`) | Forms: an `options` field with colors, reorder and fixture counts; edits keep keys/counts, key new items and color them with `leastUsedHue`. Fallback: a plain-text list |
 | per-value tag colors, rainbow dots | Forms: a `tags` Status key with `TagKey.colors` and no `color` (rainbow key dot); Gallery hues: a `"rainbow"` dot with `ui.options-field` |
@@ -71,7 +79,7 @@ inventory synchronized with the pinned public SDK.
 | voice (`ui.voice`) | Floating window's microphone: the strip shows the seconds of audio heard (nothing is transcribed or kept), a 0.35 s tone plays back every 3 s of them (`play`, `played`), Mute pauses the count (and flushes a tone), End or a lost device ends it. Fallback: no microphone |
 | screen in view (`in-view`, `ctx.inView`, `onInView`) | Floating window, Try → What's in view? or the panel's In view action: the plugin's name and id and the screen's title and id that the main window shows behind the window, or "Nothing in view" (Settings, History, no window), kept by `onInView`; the bar suggestion's `meta` says the same. The last six changes are listed newest first with their time, so switching away and back shows. Optional in the manifest. Fallback: the page says the host doesn't tell and the suggestion's `meta` is "Not offered". `test/in-view.test.ts` uses the fake host's `inView()` |
 | assets/icons | Gallery and Tables: lucide names, declared namespaced SVG |
-| keyboard | Declared screen shortcuts, table P/T action keys and host navigation/menu/dialog patterns |
+| keyboard | Declared screen shortcuts, table P/T action keys, page toolbar keys (I for Count event, D for Open dialog, shown on their buttons; the Gallery's welcome card says so) and host navigation/menu/dialog patterns |
 | badge/toast/clipboard | Toolbar and Lifecycle: number/string/null badge, toast action/payload, undo and fixture copy; Actions: Clear items' toast with Undo and a ⌘Z key (`ui.toast-key`, optional) |
 | lifecycle | Startup/ready, preparation defer/retry, shutdown persistence and schema-1 initialization |
 | data/package/payload | Managed counter, immutable packageRoot, payload text resolution and declared asset |
@@ -96,15 +104,27 @@ ToolBelt's plugin development mode for layout, keyboard, appearance and the popo
 
 ## Not covered yet
 
-The pinned SDK is 0.17.0. These additions since SDK 0.10.0 have no scenario here:
+The pinned SDK is 0.33.0. These public additions have no scenario here:
 
+- Declared mode (SDK 0.25.0, `agent.declared-map`): `declarePlugin` with `purpose`, `surfaces`,
+  facts, `dialogs`, `vocabularies` and the builders. Its follow-ups depend on it: a list of rules
+  as `when` (SDK 0.26.0), lists on a row (`agent.lists`, `adds`, `items:<list>`, SDK 0.27.0), a
+  declared recurrence field's `choices` (SDK 0.29.0) and `required` fields (`agent.required-fields`,
+  SDK 0.30.0; the host refuses an agent's submit only for a declared plugin). A plugin in declared
+  mode declares every screen of its manifest and can't mix with protocol 3's `actions` and
+  `forms`, so showing it means moving the whole Explorer to declared mode. The Dialogs that ask
+  card does what such a plugin does without it: Delete project stays disabled until the question
+  is answered, and SDK Explorer refuses it on submit.
 - SDK 0.11.0: `ui.tag-create` (a `tags` field's `create` action).
-- SDK 0.12.0: `ui.recurrence-field` (the `recurrence` field) and the repeat-rule helpers.
 - SDK 0.13.0: `Field.indent`, list items' `current`, `planned` and `number`, cards on a row pane's rail, `Manifest.tabs`.
 - SDK 0.13.1: `ui.cell-suffix`.
 - SDK 0.14.0: `ui.card-segments`, `ui.list-rail-dot`, `ui.tag-add-only`, `ui.focus-tag-key`, `{ list, item }` on a pane list item's action.
-- SDK 0.15.0: `ui.card-pinned`, `ui.card-description-at`, `ui.history-created`, `ui.tag-add-button`, `ui.rich-tag-picker`.
+- SDK 0.15.0: `ui.card-pinned`, `ui.card-description-at`, `ui.history-created`, `ui.tag-add-button`.
 - SDK 0.16.0: `move-on` (`ctx.moveOn`).
+- Section pills (`ui.section-pill`, `Section.pill`).
+
+SDK 0.32.0's packaging change for plugins that declare `secrets` changes nothing a plugin shows;
+SDK Explorer declares no secrets.
 
 Lines need ToolBelt 0.20.0 and SDK 0.17.0, which SDK Explorer now requires; `ui.lines` itself stays optional.
 Per-record history, revert and the `history` node need ToolBelt 0.14.0 and SDK 0.10.0. They're optional: older
