@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The Tables tab's queue is drawn as a document: no lines between rows or tinted section headers, and rounded hovered and selected rows. Each queue fixture shows its effort as an orange tag in one of five shades, from Huge (the full color) to Tiny (the lightest). The Forms tab's Labels field shades its Priority values the same way (High, Medium, Low). The Gallery says that **I** and **D** count an event and open the dialog, as their toolbar buttons show. Older ToolBelt draws the usual table and tags.
 
 ## 0.14.0 — 2026-12-17
 - Forms › Links' pickers find fixtures by topic too (ToolBelt 0.43.0, `ui.tag-search`, optional): type “tidy up” and pause, and the cleaning fixtures follow under **Related fixtures**, though no fixture has those words; “offline” shows the group's note alone. Older ToolBelt finds by words only, as before.
