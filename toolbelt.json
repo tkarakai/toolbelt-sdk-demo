@@ -34,6 +34,7 @@
       "ui.row-pane"
     ],
     "optional": [
+      "ui.tag-search",
       "ui.conversation",
       "native.handoff",
       "ui.options-field",
