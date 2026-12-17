@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.15.0 — 2026-12-17
 - The Tables tab's queue is drawn as a document: no lines between rows or tinted section headers, and rounded hovered and selected rows. Each queue fixture shows its effort as an orange tag in one of five shades, from Huge (the full color) to Tiny (the lightest). The Forms tab's Labels field shades its Priority values the same way (High, Medium, Low). The Gallery says that **I** and **D** count an event and open the dialog, as their toolbar buttons show. Older ToolBelt draws the usual table and tags.
 
 - The Actions tab has a **Dialogs that ask** card (ToolBelt 0.38.0 to 0.40.0, each part optional). **Delete project…** opens a dialog about a fixture project: the project stands out at the top, the question "What happens to the 3 items under it?" offers two cards, Keep them and Delete them too (in red), with nothing picked yet, and a framed warning says nothing real is deleted. Delete project stays off until you pick an answer. When an AI agent deletes it, ToolBelt's approval shows the answer it picked and the items that answer reaches. **Restore fixture** brings it all back. Older ToolBelt shows a dropdown with Keep them picked and an ordinary list and card.
