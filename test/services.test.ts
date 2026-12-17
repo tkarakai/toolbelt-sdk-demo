@@ -71,7 +71,7 @@ test('SDK Explorer calls its own echo: available, the answer with its caller, an
  const t=await started(undefined,undefined,undefined,selfServices);
  try{
   await t.open(SCREEN);
-  expect(details(t.page(SCREEN),'services-echo')['ctx.services.state("echo")']).toBe('available · SDK Explorer (sdk-demo) 0.12.0, API 1.0.0');
+  expect(details(t.page(SCREEN),'services-echo')['ctx.services.state("echo")']).toBe(`available · SDK Explorer (sdk-demo) ${manifest.version}, API 1.0.0`);
   expect(details(t.page(SCREEN),'services-missing')['ctx.services.state("explorer-missing")']).toBe(`unavailable · ${NOBODY.state==='unavailable'?NOBODY.reason:''}`);
   await t.event(SCREEN,PERSON,'field',{form:'echo-form',field:'text',value:'Hello, me'});
   const echoed=await t.event(SCREEN,PERSON,'services-echo',{rowId:'services-echo'});
