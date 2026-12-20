@@ -68,6 +68,9 @@ try {
     served = false,
     forgotten = false,
     selfCalled = false,
+    notified = false,
+    yoursTagged = false,
+    changeHeard = false,
     summarized = false,
     alreadySo = false,
     pasted = false;
@@ -113,6 +116,15 @@ try {
         relayed.set(id, msg.id);
         send({ type: "service-call", id, service: msg.service, method: msg.method, params: msg.params, caller: { plugin: m.id, name: m.name, repo: m.repo } });
       }
+      // Change signals (services.changes): echo tells its caller, from inside the call it answers
+      // (tagged with that call: yours); ToolBelt passes it back to SDK Explorer as echo's consumer.
+      if (msg.type === "service-notify") {
+        if (msg.call && relayed.has(msg.call) && msg.caller?.plugin === m.id && msg.ids?.length === 1) {
+          yoursTagged = true;
+          send({ type: "service-change", service: "echo", ids: msg.ids, yours: true });
+        }
+        if (msg.call === undefined && msg.caller === undefined && msg.ids?.join() === "fixture-1,fixture-2") notified = true;
+      }
       if (msg.type === "service-result") {
         if (relayed.has(msg.id)) send({ ...msg, id: relayed.get(msg.id) });
         if (msg.id === "check-echo") {
@@ -123,6 +135,7 @@ try {
       }
       if (msg.type === "render") {
         if (msg.instance === "person") rendered.add(msg.surface);
+        if (msg.surface === "screen:services" && msg.instance === "person" && JSON.stringify(msg.tree).includes('"label":"yours"')) changeHeard = true;
         // Asking from the bar grows it into a panel with the answer.
         if (msg.surface === "floating" && msg.tree.mode === "panel" && JSON.stringify(msg.tree).includes("A canned answer"))
           floatingPanel = true;
@@ -147,6 +160,7 @@ try {
           // Lines: the tab sends its samples; a line's `leaves` button (surface "lines") navigates to its row.
           event("screen:lines", "person", "lines-send", { rowId: "lines-about" });
           echoId = event("screen:services", "person", "services-echo", { rowId: "services-echo" });
+          event("screen:services", "person", "services-notify", { rowId: "services-changes" });
           reviewId = event("lines", "person", "line-review", { rowId: "ln-deploy" });
           // An event that finds things as it wants them answers unchanged (event.unchanged): i3 is done already.
           unchangedId = event("screen:actions", "person", "item-done", { rowId: "i3" });
@@ -227,6 +241,9 @@ try {
     !served ||
     !forgotten ||
     !selfCalled ||
+    !notified ||
+    !yoursTagged ||
+    !changeHeard ||
     !summarized ||
     !alreadySo ||
     !pasted ||
@@ -236,7 +253,7 @@ try {
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation (also to a screen by plugin id), lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation (also to a screen by plugin id), lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), change signals (fixture ids sent, echo's own tagged with its call and heard back as yours), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

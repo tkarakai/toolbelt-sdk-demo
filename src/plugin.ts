@@ -2,7 +2,7 @@ import {dataDir,InvalidInput,packageRoot,payload,type Context,type EventResult,t
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {initialState,logEvent,screen,event,viewChanged,type State} from './scenarios';
-import {ECHO,echoService,serviceStateChanged,servicesEvent,USED} from './services';
+import {ECHO,echoService,serviceChanged,serviceStateChanged,servicesEvent,USED} from './services';
 import {sampleLines} from './lines';
 import {declarations,savedLabelKinds,SCREENS} from './views';
 import {floating,floatingEvent,floatingInView,floatingVoice} from './floating';
@@ -59,6 +59,8 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   // The screen in view (`in-view`): the floating window's In view page shows it and its last changes.
   onInView(inView,c){floatingInView(state.floating,inView);c.invalidate('floating');},
   onServiceState(service,status,c){serviceStateChanged(state.services,service,status);c.invalidate('screen:services');},
+  // Change signals for echo (`services.changes`): not an event, so it only records and redraws, without a toast.
+  onServiceChange(service,change,c){if(serviceChanged(state.services,service,change))c.invalidate('screen:services');},
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);if(surface==='screen:actions')askClosed(state.ask,instance);c.invalidate('screen:actions');},

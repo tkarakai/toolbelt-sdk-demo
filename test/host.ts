@@ -59,7 +59,7 @@ export const NOBODY:ServiceState={state:'unavailable',reason:'No installed plugi
 export const selfServices=(host:()=>ReturnType<typeof fakeHost>):Record<string,FakeService>=>{
  const relay=(method:string)=>async(params:unknown)=>{const a=await host().call('echo',method,params,{caller:SELF});if(!a.ok)throw new ServiceCallError(a.error.code,a.error.message);return a.data;};
  return {
-  echo:{state:{state:'available',provider:{id:manifest.id,name:manifest.name,version:manifest.version,api:'1.0.0'}},methods:{echo:relay('echo'),shout:relay('shout')}},
+  echo:{state:{state:'available',provider:{id:manifest.id,name:manifest.name,version:manifest.version,api:manifest.services.provides[0].api}},methods:{echo:relay('echo'),shout:relay('shout')}},
   'explorer-missing':{state:NOBODY},
  };
 };

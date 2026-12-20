@@ -54,6 +54,7 @@
       "in-view",
       "ui.row-swipe",
       "services",
+      "services.changes",
       "ui.list-subject",
       "ui.choice-cards",
       "ui.select-unpicked",
@@ -155,9 +156,9 @@
     "provides": [
       {
         "id": "echo",
-        "api": "1.0.0",
+        "api": "1.1.0",
         "title": "Echo (SDK Explorer)",
-        "description": "Answers with the text a plugin sends and who sent it. Keeps how many calls each plugin made and its last text, in memory, until asked to forget."
+        "description": "Answers with the text a plugin sends and who sent it. Keeps how many calls each plugin made and its last text, in memory, until asked to forget. Tells a caller when its record changes (its repository/plugin id)."
       }
     ],
     "uses": [
