@@ -103,6 +103,10 @@ export const ACTIONS={
  'services-unknown':{effect:'write',describe:'Calls a method echo doesn’t have (shout), which fails as unknown'},
  'services-undeclared':{effect:'write',describe:'Calls a service the manifest doesn’t list in services.uses, which ToolBelt refuses as undeclared'},
  'services-missing':{effect:'write',describe:'Calls explorer-missing, which no plugin provides, so it fails as unavailable'},
+ // Change signals (`services.changes`): SDK Explorer, as echo's provider, tells echo's consumers (itself among them) that fixture ids changed.
+ 'services-notify':{effect:'write',describe:'Tells echo’s consumers that fixture-1 and fixture-2 changed (a change signal with fixture ids)'},
+ 'services-notify-all':{effect:'write',describe:'Tells echo’s consumers that anything may have changed (a change signal without ids)'},
+ 'services-notify-twice':{effect:'write',describe:'Sends two change signals at once, which ToolBelt merges into one change for each consumer'},
  // Floating window: agents act on screens only, so these are the person's (`agent: false` keeps
  // them out of agents' lists of each screen's actions).
  'floating-ask':{effect:'view',agent:false},

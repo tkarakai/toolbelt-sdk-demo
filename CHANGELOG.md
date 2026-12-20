@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Built with ToolBelt SDK 0.35.0 (was 0.34.0); the minimum ToolBelt version is still 0.20.0.
+- The Services tab has a **When echo’s data changes** card (ToolBelt 0.47.0, `services.changes`, optional). **Send a change signal** tells echo’s users that two fixture ids changed, **Anything changed** sends no ids, and **Send two quickly** sends two signals at once, which ToolBelt delivers as one change with both ids. SDK Explorer also uses echo, so it lists the last five changes it heard. Echo now tells the caller whose record a call changed, so after **Call echo** a change marked *yours* appears. Echo’s API is 1.1.0. On older ToolBelt the buttons are disabled and say they need 0.47.0.
 
 ## 0.16.0 — 2026-12-20
 - Built with ToolBelt SDK 0.34.0 (was 0.33.0); the minimum ToolBelt version is still 0.20.0. Every SDK Explorer screen says it's a tab (`role: "content"`), so ToolBelt 0.46.0 keeps all nine as tabs; none is a settings page.

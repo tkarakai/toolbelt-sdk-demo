@@ -17,7 +17,7 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/lines.ts` | The Lines screen: the sample lines (`ui.lines`), their fixtures as rows, the buttons' events and the Review dialog |
 | `src/ask.ts` | The Actions tab's Dialogs that ask card: the fixture project, the Delete project dialog per instance (subject list, choice cards, boxed card), its events and its approval summary with what was picked (`askPreview`) |
 | `src/swipe.ts` | The Actions tab's Swipe actions card (`ui.row-swipe`): its fixtures, the row actions with their sides, what a swipe reveals and the events |
-| `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, and what echo keeps per caller |
+| `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, what echo keeps per caller, and the change signals it sends and hears (`services.changes`) |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
 | `toolbelt.json` | Stable identity, compatibility, capabilities, screens, assets and migration |
@@ -106,7 +106,7 @@ in memory. `ui.row-swipe` is optional: older hosts ignore `swipe`, and the card 
 
 ## Services
 
-SDK Explorer provides `echo` (manifest `services.provides`, API 1.0.0) and uses it, with
+SDK Explorer provides `echo` (manifest `services.provides`, API 1.1.0) and uses it, with
 `explorer-missing`, which no plugin provides (`services.uses`). `echoService` (`src/services.ts`) is
 the provider: `echo` checks its params (`{ text: string }`, at most 500 characters, else
 `InvalidInput`), throws `ServiceCallError("busy")` when they say `busy: true`, and answers `{ text,
@@ -125,6 +125,22 @@ code; the tab lists the last eight calls. `unauthorized` and the Settings sectio
 plugin, so the tab explains them. `services` is optional: without it every call fails as
 `unavailable` in the SDK and the tab says so. The clean-archive check calls echo as another plugin,
 asks it to forget that caller and relays SDK Explorer's own call back to it.
+
+Change signals (`services.changes`, ToolBelt 0.47.0, optional) work on both sides. As the provider,
+`echo` calls `ctx.services.notify("echo", { ids: ["<repo>/<plugin>"] }, { caller })` once it has
+counted a call: only that caller hears it (echo keeps callers apart), with the id of its record
+(the What echo keeps row; "anything" when the id is over `LIMITS.serviceChangeIdLength`). Being sent
+inside the method, the SDK tags it with the call it answers, so ToolBelt marks it `yours` for that
+caller. Echo's API went to 1.1.0 when it started to notify. The card's buttons
+(`services-notify`, `services-notify-all`, `services-notify-twice`) notify from an event, with no
+caller: fixture ids, none, or two signals at once that ToolBelt merges over `LIMITS.serviceChangeMs`.
+They answer `{ sent }` and the card shows the last one sent. As a consumer, `onServiceChange`
+(`serviceChanged`) records each change for echo (ids or `all`, `yours`, a time) and redraws: it isn't
+an event, so it doesn't toast. A real consumer would ask again for what isn't `yours`; echo's records
+are SDK Explorer's own, so it only lists them. Without the capability the buttons are disabled with
+what they need, `notify` returns false (an event that arrives anyway answers `{ sent: false }`) and
+echo answers as before. The clean-archive check sends fixture ids, sees echo's own signal tagged
+with SDK Explorer's relayed call and hears it back as `yours`.
 
 ## Views and instances
 
@@ -217,7 +233,8 @@ plays a generated tone.
 `ui.lines` is optional: the Lines tab shows a plain-text explanation and its rows without it.
 
 `ui.row-swipe` and `services` (ToolBelt 0.41.0) are optional. Older hosts ignore an action's `swipe`
-and the manifest's `services`, so neither raises the minimum ToolBelt.
+and the manifest's `services`, so neither raises the minimum ToolBelt. `services.changes` (ToolBelt
+0.47.0) is optional beside `services`.
 
 `navigate.plugins` (ToolBelt 0.46.0) is optional. The Results and navigation card's Show on Views by plugin id
 calls `ctx.navigate` with `plugin` set to SDK Explorer's own manifest id (`PLUGIN_ID`), and Show a missing plugin
@@ -294,8 +311,8 @@ grow it into a panel) for `person` and the Views
 screen for an agent instance, and checks the declarations in hello, a result for every event, an agent's write returning data,
 navigation tagged with its event, lines (an empty set at start, the eight samples once sent, a `leaves`
 button from surface `lines` navigating to its row), echo answering another plugin and forgetting it, SDK Explorer's
-call to its own echo, the screen in view named by the floating bar after an `in-view` message, an agent's SDK-applied search, a redeclaration, preparation
-deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts`, `test/lines.test.ts`, `test/swipe.test.ts` and `test/services.test.ts` drive the real
+call to its own echo, change signals (fixture ids sent, echo's own tagged with the relayed call and heard back as `yours`), the screen in view named by the floating bar after an `in-view` message, an agent's SDK-applied search, a redeclaration, preparation
+deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts`, `test/lines.test.ts`, `test/swipe.test.ts`, `test/services.test.ts` and `test/sdk-0.35.test.ts` drive the real
 definition through the SDK's `fakeHost` (`test/host.ts`), which rejects undeclared ids as ToolBelt does. Unit tests
 cover node/field inventory, event behavior, row ordering, idempotent initialization and
 both optional-capability branches. Use ToolBelt's plugin development mode for real rendering, mouse,
@@ -308,4 +325,4 @@ Follow the [release procedure](releases.md). Local builds create files only; mer
 
 SDK Explorer requires ToolBelt 0.20.0 or newer (plugin protocol 3, SDK 0.18.0). Its long-list
 scenarios need ToolBelt 0.23.0, its In view page ToolBelt 0.34.0, and its swipe actions and Services
-tab ToolBelt 0.41.0; all fall back on older hosts.
+tab ToolBelt 0.41.0, and its change signals ToolBelt 0.47.0; all fall back on older hosts.

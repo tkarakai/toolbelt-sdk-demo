@@ -5,7 +5,7 @@ import {expect,test} from 'bun:test';
 import {apiServes,LIMITS,PERSON} from '@toolbelt/sdk';
 import {parsePackageManifest} from '@toolbelt/sdk/package';
 import {ACTIONS} from '../src/declarations';
-import {ECHO_TEXT_MAX,SERVICE_EVENTS} from '../src/services';
+import {ECHO_TEXT_MAX,NOTIFY_EVENTS,SERVICE_EVENTS} from '../src/services';
 import {find,manifest,NOBODY,SELF,selfServices,started,type Page} from './host';
 
 const SCREEN='screen:services';
@@ -17,7 +17,7 @@ const callers=(p:Page)=>find(p,'table','echo-callers').rows;
 test('the manifest provides echo and uses it and explorer-missing, with services optional and its minimum ToolBelt kept',()=>{
  expect(manifest.capabilities.optional).toContain('services');expect(manifest.capabilities.required).not.toContain('services');
  expect(manifest.requires.host).toBe('>=0.20.0');
- expect(manifest.services.provides).toEqual([expect.objectContaining({id:'echo',api:'1.0.0',title:'Echo (SDK Explorer)'})]);
+ expect(manifest.services.provides).toEqual([expect.objectContaining({id:'echo',api:'1.1.0',title:'Echo (SDK Explorer)'})]);
  expect(manifest.services.uses.map((u:{id:string})=>u.id)).toEqual(['echo','explorer-missing']);
  // Its own echo serves its own use; the SDK's package check accepts the manifest.
  expect(apiServes(manifest.services.provides[0].api,manifest.services.uses[0].api)).toBe(true);
@@ -71,7 +71,7 @@ test('SDK Explorer calls its own echo: available, the answer with its caller, an
  const t=await started(undefined,undefined,undefined,selfServices);
  try{
   await t.open(SCREEN);
-  expect(details(t.page(SCREEN),'services-echo')['ctx.services.state("echo")']).toBe(`available · SDK Explorer (sdk-demo) ${manifest.version}, API 1.0.0`);
+  expect(details(t.page(SCREEN),'services-echo')['ctx.services.state("echo")']).toBe(`available · SDK Explorer (sdk-demo) ${manifest.version}, API 1.1.0`);
   expect(details(t.page(SCREEN),'services-missing')['ctx.services.state("explorer-missing")']).toBe(`unavailable · ${NOBODY.state==='unavailable'?NOBODY.reason:''}`);
   await t.event(SCREEN,PERSON,'field',{form:'echo-form',field:'text',value:'Hello, me'});
   const echoed=await t.event(SCREEN,PERSON,'services-echo',{rowId:'services-echo'});
@@ -118,8 +118,9 @@ test('without services the tab says what’s needed and every call fails as unav
   expect(page.summary).toBe('Services unavailable on this host');
   expect(JSON.stringify(find(page,'card','services-about'))).toContain('Services need ToolBelt 0.41.0 or newer (capability services)');
   expect(details(page,'services-echo')['ctx.services.state("echo")']).toBe('unavailable · This ToolBelt doesn\'t pass service calls (no services capability)');
-  for(const name of SERVICE_EVENTS){const r=await t.event(SCREEN,PERSON,name);expect(r.data).toMatchObject({code:'unavailable'});}
-  expect(t.host.serviceCalls).toEqual([]);
+  // Calls fail as unavailable; change signals (services.changes) aren't sent either.
+  for(const name of SERVICE_EVENTS){const r=await t.event(SCREEN,PERSON,name);expect(r.data).toEqual(NOTIFY_EVENTS.includes(name)?{sent:false}:expect.objectContaining({code:'unavailable'}));}
+  expect(t.host.serviceCalls).toEqual([]);expect(t.host.serviceNotifies).toEqual([]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
  }finally{t.host.close();}
 });

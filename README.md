@@ -72,6 +72,13 @@ caller's call count in memory and shows "Forgotten: …" when ToolBelt asks it t
 explains how a second plugin sees `unauthorized`, the Settings → Plugins → Services section and Stop
 with "also delete". On older ToolBelt both say what they need.
 
+Its **When echo's data changes** card shows change signals (`services.changes`, ToolBelt 0.47.0): as
+echo's provider SDK Explorer tells echo's consumers which ids changed (fixture ids, none for "anything",
+or two signals at once, which ToolBelt merges within 250 ms into one change with both ids), and as
+echo's consumer it lists the last changes it heard. Echo tells the caller whose record a call changed,
+from inside the call, so after **Call echo** the change reads *yours*. Older ToolBelt disables the
+buttons and says what they need.
+
 The Actions tab's Results and navigation card also opens a screen by plugin id (`navigate.plugins`, ToolBelt
 0.46.0): **Show on Views by plugin id** names SDK Explorer itself, as another plugin would, and **Show a missing
 plugin** names a plugin nobody has, so ToolBelt logs why and nothing moves. Older ToolBelt disables both.
