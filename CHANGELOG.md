@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.16.0 — 2026-12-20
 - Built with ToolBelt SDK 0.34.0 (was 0.33.0); the minimum ToolBelt version is still 0.20.0. Every SDK Explorer screen says it's a tab (`role: "content"`), so ToolBelt 0.46.0 keeps all nine as tabs; none is a settings page.
 - The Actions tab's Results and navigation card has **Show on Views by plugin id**, which opens the Views tab with an overdue task selected by naming SDK Explorer as another plugin would, and **Show a missing plugin**, which names a plugin nobody has: ToolBelt ignores it and logs why, and a toast says so (ToolBelt 0.46.0). On older ToolBelt both are disabled and say they need 0.46.0.
 - The Forms tab has a **Type** field (Bug, Feature or Chore) that always holds a type: on ToolBelt 0.46.0 its pill has no ×, and clicking it picks another. Older ToolBelt shows the ×, and SDK Explorer refuses to leave Type empty.
