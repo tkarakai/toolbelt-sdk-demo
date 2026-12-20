@@ -72,6 +72,14 @@ caller's call count in memory and shows "Forgotten: …" when ToolBelt asks it t
 explains how a second plugin sees `unauthorized`, the Settings → Plugins → Services section and Stop
 with "also delete". On older ToolBelt both say what they need.
 
+The Actions tab's Results and navigation card also opens a screen by plugin id (`navigate.plugins`, ToolBelt
+0.46.0): **Show on Views by plugin id** names SDK Explorer itself, as another plugin would, and **Show a missing
+plugin** names a plugin nobody has, so ToolBelt logs why and nothing moves. Older ToolBelt disables both.
+
+The Forms tab's **Type** field always holds a type (a required `tags` field, ToolBelt 0.46.0): its pill has no ×
+and clicking it picks another. Older ToolBelt shows the ×, and SDK Explorer refuses the empty list.
+Every screen is a tab (`role: "content"`); SDK Explorer has no settings screen.
+
 The Forms tab's **Repeats** field is a repeat rule counted from Due, with presets and As soon as I
 settle it, an answer that isn't a rule (`ui.recurrence-field`, `ui.recurrence-choices`). Agents read
 what each Labels tag and Repeats take from the map (`describe`). Older ToolBelt gets a plain-text field.

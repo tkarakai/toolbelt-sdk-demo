@@ -22,7 +22,7 @@ test('the manifest provides echo and uses it and explorer-missing, with services
  // Its own echo serves its own use; the SDK's package check accepts the manifest.
  expect(apiServes(manifest.services.provides[0].api,manifest.services.uses[0].api)).toBe(true);
  expect(()=>parsePackageManifest(manifest)).not.toThrow();
- expect(manifest.screens.find((s:{id:string})=>s.id==='services')).toEqual({id:'services',title:'Services',icon:'plug',shortcut:'s'});
+ expect(manifest.screens.find((s:{id:string})=>s.id==='services')).toEqual({id:'services',title:'Services',icon:'plug',role:'content',shortcut:'s'});
  for(const id of SERVICE_EVENTS)expect(ACTIONS[id as keyof typeof ACTIONS]).toBeDefined();
 });
 
