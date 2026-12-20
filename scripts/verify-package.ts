@@ -58,6 +58,7 @@ try {
     inView = false,
     agentData = false,
     navigated = false,
+    pluginNavigated = false,
     previewed = false,
     recorded = false,
     reverted = false,
@@ -74,7 +75,7 @@ try {
   const relayed = new Map<string, string>();
   let echoId = "";
   const results = new Map<string, { handled: boolean; error?: string; data?: unknown }>();
-  let addId = "", goId = "", raiseId = "", reviewId = "", unchangedId = "", pasteId = "";
+  let addId = "", goId = "", goPluginId = "", raiseId = "", reviewId = "", unchangedId = "", pasteId = "";
   const surfaces = m.screens.length + 1;
   const rendered = new Set<string>();
   const agent = "agent:package-check";
@@ -137,6 +138,8 @@ try {
           // An agent's write returns the new item's id; navigation is tagged with its event.
           addId = event("screen:actions", agent, "add-item", { rowId: "effects" });
           goId = event("screen:actions", "person", "go-views", { rowId: "results" });
+          // Another plugin's screen (navigate.plugins): Show on Views by plugin id names SDK Explorer's manifest id.
+          goPluginId = event("screen:actions", "person", "go-views-plugin", { rowId: "results" });
           // An approval preview: prose and a change mark on the row pane's Priority field.
           send({ type: "preview", id: "preview-raise", surface: "screen:actions", instance: agent, name: "item-raise", payload: { rowId: "i1" }, origin: "agent", agent: "Package check" });
           // Per-record history: the person's change carries its record, which a revert puts back.
@@ -182,6 +185,7 @@ try {
       if (msg.type === "preview" && msg.id === "preview-ask")
         summarized = msg.summary?.verb === "Delete" && msg.summary?.choices?.[0]?.answer === "Delete them too" && msg.summary.choices[0].items?.length === 3;
       if (msg.type === "navigate" && msg.event === goId && msg.screen === "views") navigated = true;
+      if (msg.type === "navigate" && msg.event === goPluginId && msg.screen === "views" && msg.plugin === m.id && msg.select === "t2") pluginNavigated = true;
       // Lines start empty; once sent, every line carries its row's id and the destructive button is still in the message (the host drops it).
       if (msg.type === "lines") {
         if (!msg.lines.length && !linesSent) linesCleared = true;
@@ -213,6 +217,7 @@ try {
     !inView ||
     !agentData ||
     !navigated ||
+    !pluginNavigated ||
     !previewed ||
     !recorded ||
     !reverted ||
@@ -231,7 +236,7 @@ try {
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation, lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation (also to a screen by plugin id), lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Built with ToolBelt SDK 0.34.0 (was 0.33.0); the minimum ToolBelt version is still 0.20.0. Every SDK Explorer screen says it's a tab (`role: "content"`), so ToolBelt 0.46.0 keeps all nine as tabs; none is a settings page.
+- The Actions tab's Results and navigation card has **Show on Views by plugin id**, which opens the Views tab with an overdue task selected by naming SDK Explorer as another plugin would, and **Show a missing plugin**, which names a plugin nobody has: ToolBelt ignores it and logs why, and a toast says so (ToolBelt 0.46.0). On older ToolBelt both are disabled and say they need 0.46.0.
+- The Forms tab has a **Type** field (Bug, Feature or Chore) that always holds a type: on ToolBelt 0.46.0 its pill has no ×, and clicking it picks another. Older ToolBelt shows the ×, and SDK Explorer refuses to leave Type empty.
 
 ## 0.15.0 — 2026-12-17
 - The Tables tab's queue is drawn as a document: no lines between rows or tinted section headers, and rounded hovered and selected rows. Each queue fixture shows its effort as an orange tag in one of five shades, from Huge (the full color) to Tiny (the lightest). The Forms tab's Labels field shades its Priority values the same way (High, Medium, Low). The Gallery says that **I** and **D** count an event and open the dialog, as their toolbar buttons show. Older ToolBelt draws the usual table and tags.

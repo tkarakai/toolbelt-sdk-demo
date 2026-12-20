@@ -219,6 +219,19 @@ plays a generated tone.
 `ui.row-swipe` and `services` (ToolBelt 0.41.0) are optional. Older hosts ignore an action's `swipe`
 and the manifest's `services`, so neither raises the minimum ToolBelt.
 
+`navigate.plugins` (ToolBelt 0.46.0) is optional. The Results and navigation card's Show on Views by plugin id
+calls `ctx.navigate` with `plugin` set to SDK Explorer's own manifest id (`PLUGIN_ID`), and Show a missing plugin
+with an id nobody has (`MISSING_PLUGIN`), which ToolBelt ignores and logs. Without the capability both actions are
+disabled, and if an event arrives anyway `navigate` answers false and sends nothing: the handler toasts that it needs
+ToolBelt 0.46.0 and answers not handled.
+
+Forms › Type is a `tags` field with `required: true` (ToolBelt 0.46.0; no capability, older hosts ignore it):
+`setType` (`src/scenarios.ts`) accepts one of Bug, Feature or Chore and refuses the empty list an older host sends
+with `InvalidInput`.
+
+Every manifest screen has `role: "content"`: each is a scenario tab, and none is a settings page. SDK packaging
+refuses a screen without a role.
+
 `in-view` (ToolBelt 0.34.0) is optional. ToolBelt tells only plugins whose manifest declares it which
 screen the main window shows. Without it `onInView` never runs, the floating window's In view page
 says so and the bar's suggestion reads "Not offered".

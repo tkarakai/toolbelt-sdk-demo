@@ -69,6 +69,9 @@ export const ACTIONS={
  'ask-confirm':{effect:'destructive',describe:'Deletes the fixture project, and its items too when the dialog says so',preview:true},
  'ask-restore':{effect:'write',describe:'Puts the fixture project and its items back as they started'},
  'go-views':{effect:'view',describe:'Shows the Views tab with an overdue task selected'},
+ // Another plugin's screen (`navigate.plugins`, optional): by SDK Explorer's own id, and by an id nobody has.
+ 'go-views-plugin':{effect:'view',describe:'Shows the Views tab with an overdue task selected, naming SDK Explorer by its plugin id as another plugin would'},
+ 'go-missing-plugin':{effect:'view',describe:'Asks ToolBelt to show a screen of a plugin nobody has; ToolBelt logs why and nothing moves'},
  'fail-on-purpose':{effect:'view',describe:'Fails with an error; nothing changes'},
  decline:{effect:'view',describe:'Answers not handled; nothing changes'},
  // Lines (`ui.lines`): the tab's controls, and the buttons its sample lines carry. A line's button must be
@@ -120,6 +123,7 @@ export const FORMS={
  preferences:{effect:'write',fields:{
   // What a label doesn't say, for agents (ToolBelt newer than 0.34.0 gives it in the map), by tag ids.
   labels:{describe:'Tags: priority (High, Medium or Low), area (Docs or any text), flag (no value: marks it flagged), status (Todo, Doing or Done). Fixtures only.'},
+  type:{describe:'Tag type: Bug, Feature or Chore. Always exactly one: change it, never clear it. Fixtures only.'},
   repeat:{describe:'A repeat rule as text ("every 2 weeks on Monday"), or settled: a new one each time the last is settled. Fixtures only.'},
  }},
  /** The Forms body's segmented control: plugin state, not a view control. */

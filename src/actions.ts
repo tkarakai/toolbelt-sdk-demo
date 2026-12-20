@@ -1,6 +1,7 @@
 // The Actions tab (protocol 3): an action of every effect, a split button, an action that asks for
 // text (`input`), a draft dialog (a `view` form) and rows edited in their pane (a `write` form), results
-// (`data`, an error, not handled), navigation from an action, and panels showing the last events
+// (`data`, an error, not handled), navigation from an action (within SDK Explorer, and by plugin id with
+// `navigate.plugins`: to its own Views, and to a plugin nobody has), and panels showing the last events
 // (id, origin, instance, outcome) and the open instances (`onOpen`/`onClose` for each one).
 // Approval previews: row actions whose `onPreview` marks a pane field as a change, an addition or
 // a removal, or the whole row; Add three's marks point at rows not on screen yet (listed under the
@@ -48,6 +49,12 @@ export const EVENT_LOG=8;
 /** The most items one paste adds. */
 export const PASTE_MAX=20;
 export const REVERT_LOG=5;
+/** SDK Explorer's manifest id: Show on Views by plugin id names it as the `plugin` to navigate to. */
+export const PLUGIN_ID='sdk-demo';
+/** A plugin id no plugin has: ToolBelt ignores a navigation to it, and logs why. */
+export const MISSING_PLUGIN='sdk-demo-nobody-has';
+/** The ToolBelt release that opens another plugin's screen (`navigate.plugins`). */
+export const NAVIGATE_PLUGINS_HOST='0.46.0';
 export const GUIDE='https://github.com/tkarakai/toolbelt/blob/main/docs/plugins.md#actions-forms-and-events';
 const PRIORITIES:{value:Priority,label:string,dot:'slate'|'sky'|'red'}[]=[{value:'low',label:'Low',dot:'slate'},{value:'normal',label:'Normal',dot:'sky'},{value:'high',label:'High',dot:'red'}];
 const START=Date.now();
@@ -252,6 +259,7 @@ export function actionsPage(a:ActionsState,view:View,capabilities:readonly strin
  // multiply renders (ToolBelt allows a plugin `LIMITS.rendersPerSecond` across all its instances).
  const person=view.instance===PERSON;
  const log=person?a.eventLog:a.eventLog.filter(e=>e.instance===view.instance);
+ const plugins=capabilities.includes('navigate.plugins');
  return {
   summary:`${open} open of ${a.items.length} items · ${view.instance}`,
   children:[
@@ -278,8 +286,12 @@ export function actionsPage(a:ActionsState,view:View,capabilities:readonly strin
    previewsCard(a),
    historyCard(a,capabilities.includes('ui.history')),
    {type:'card',id:'results',title:'Results and navigation',description:'onEvent answers each event: nothing (handled), false (not handled) or { data }. A thrown error is the event’s error. Toasts, clipboard text and navigation sent while it runs carry the event’s id, so ToolBelt sends them to whoever acted: an agent gets them in its result.',
-    actions:[action('go-views','Show on Views',{icon:'arrow-right'}),action('fail-on-purpose','Fail on purpose',{icon:'circle-x'}),action('decline','Decline',{icon:'circle-slash'})],
-    children:[{type:'text',text:'Already so: Mark done on items that are all done already answers { unchanged: true } (event.unchanged): handled, nothing changed, nothing recorded, and ToolBelt tells an agent “Already so”. Restore fixture on Dialogs that ask does the same when nothing moved.',tone:'muted'},lastEvent(log),eventsTable(log)]},
+    actions:[action('go-views','Show on Views',{icon:'arrow-right'}),action('go-views-plugin','Show on Views by plugin id',{icon:'arrow-up-right',disabled:!plugins}),action('go-missing-plugin','Show a missing plugin',{icon:'circle-help',disabled:!plugins}),action('fail-on-purpose','Fail on purpose',{icon:'circle-x'}),action('decline','Decline',{icon:'circle-slash'})],
+    children:[{type:'details',items:[
+      {label:'Show on Views',value:'navigate("views", { select: "t2" }): this plugin’s Views tab with an overdue task selected',mono:true},
+      {label:'Show on Views by plugin id',value:plugins?`navigate("views", { plugin: "${PLUGIN_ID}", select: "t2" }) (navigate.plugins): the same, naming the plugin as another plugin would`:`needs ToolBelt ${NAVIGATE_PLUGINS_HOST} (navigate.plugins): this host can open only SDK Explorer’s own screens`,mono:true},
+      {label:'Show a missing plugin',value:plugins?`navigate("main", { plugin: "${MISSING_PLUGIN}" }): no plugin has that id, so ToolBelt logs why and nothing moves`:`needs ToolBelt ${NAVIGATE_PLUGINS_HOST} (navigate.plugins)`,mono:true},
+     ]},{type:'text',text:'Already so: Mark done on items that are all done already answers { unchanged: true } (event.unchanged): handled, nothing changed, nothing recorded, and ToolBelt tells an agent “Already so”. Restore fixture on Dialogs that ask does the same when nothing moved.',tone:'muted'},lastEvent(log),eventsTable(log)]},
    person
     ?{type:'card',id:'instances',title:`Open instances · ${a.opened} opened, ${a.closed} closed`,description:'onOpen and onClose fire for every instance of every surface: every person’s screen shares “person”, and each agent acts in a copy of its own.',children:[instancesList(a)]}
     :{type:'card',id:'instances',title:'Your acting copy',description:`onOpen fired when ${view.instance} opened. The person’s screen lists every open instance and everyone’s events; this copy shows only its own.`,children:[]},
@@ -329,6 +341,14 @@ export function actionsEvent(a:ActionsState,name:string,payload:any,c:Effects,{i
    return {data:{ids}};
   }
   case'go-views':c.navigate('views',{select:'t2'});return;
+  // Another plugin's screen (`navigate.plugins`): ToolBelt honors it only for an installed, enabled plugin
+  // that declares the screen, else it logs why. Without the capability the SDK sends nothing and answers false.
+  case'go-views-plugin':case'go-missing-plugin':{
+   const sent=name==='go-views-plugin'?c.navigate('views',{plugin:PLUGIN_ID,select:'t2'}):c.navigate('main',{plugin:MISSING_PLUGIN});
+   if(!sent){c.toast(`Opening another plugin’s screen needs ToolBelt ${NAVIGATE_PLUGINS_HOST} or newer`);return false;}
+   if(name==='go-missing-plugin')c.toast(`Asked for ${MISSING_PLUGIN}, which no plugin is: ToolBelt logs why and nothing moves`);
+   return;
+  }
   case'fail-on-purpose':throw Error('A fixture failure: nothing changed');
   case'decline':return false;
   // Fields of `item-pane` (a write form) report nothing: ToolBelt records and reverts them itself.

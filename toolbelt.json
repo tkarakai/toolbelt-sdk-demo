@@ -63,7 +63,8 @@
       "event.unchanged",
       "ui.composer-lines",
       "ui.recurrence-field",
-      "ui.recurrence-choices"
+      "ui.recurrence-choices",
+      "navigate.plugins"
     ]
   },
   "data": {
@@ -77,6 +78,7 @@
       "id": "gallery",
       "title": "Gallery",
       "icon": "layout-grid",
+      "role": "content",
       "default": true,
       "shortcut": "g"
     },
@@ -84,48 +86,56 @@
       "id": "table",
       "title": "Tables",
       "icon": "table",
+      "role": "content",
       "shortcut": "t"
     },
     {
       "id": "views",
       "title": "Views",
       "icon": "list-filter",
+      "role": "content",
       "shortcut": "v"
     },
     {
       "id": "actions",
       "title": "Actions",
       "icon": "zap",
+      "role": "content",
       "shortcut": "a"
     },
     {
       "id": "lines",
       "title": "Lines",
       "icon": "bell",
+      "role": "content",
       "shortcut": "i"
     },
     {
       "id": "services",
       "title": "Services",
       "icon": "plug",
+      "role": "content",
       "shortcut": "s"
     },
     {
       "id": "forms",
       "title": "Forms",
       "icon": "sliders-horizontal",
+      "role": "content",
       "shortcut": "f"
     },
     {
       "id": "output",
       "title": "Output",
       "icon": "terminal",
+      "role": "content",
       "shortcut": "o"
     },
     {
       "id": "lifecycle",
       "title": "Lifecycle",
       "icon": "refresh-cw",
+      "role": "content",
       "shortcut": "l"
     }
   ],
