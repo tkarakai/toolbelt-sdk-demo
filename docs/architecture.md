@@ -18,6 +18,8 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/ask.ts` | The Actions tab's Dialogs that ask card: the fixture project, the Delete project dialog per instance (subject list, choice cards, boxed card), its events and its approval summary with what was picked (`askPreview`) |
 | `src/swipe.ts` | The Actions tab's Swipe actions card (`ui.row-swipe`): its fixtures, the row actions with their sides, what a swipe reveals and the events |
 | `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, what echo keeps per caller, and the change signals it sends and hears (`services.changes`) |
+| `src/records.ts` | The Records screen (record facets): the `records` service and its fixtures, the moves between states, the linked item's link policy, `reconcile` and memory, and its timeline |
+| `src/formats.ts` | The Formats screen (`preferences`, `ui.typed-values`): typed values in each place, the money and number fields, the preferences card and its formatted line |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
 | `toolbelt.json` | Stable identity, compatibility, capabilities, screens, assets and migration |
@@ -141,6 +143,41 @@ are SDK Explorer's own, so it only lists them. Without the capability the button
 what they need, `notify` returns false (an event that arrives anyway answers `{ sent: false }`) and
 echo answers as before. The clean-archive check sends fixture ids, sees echo's own signal tagged
 with SDK Explorer's relayed call and hears it back as `yours`.
+
+## Records
+
+SDK Explorer provides `records` (API 1.0.0) and uses it itself. `recordsService` (`src/records.ts`)
+answers `get({ id })` with `{ id, title, facets }`, or null once the fixture is deleted, and `list()`
+with every record still there; bad params are `InvalidInput`. `facetsOf` computes each fixture's
+facets now: its status or phase, dates, condition, progress, existence and a summary formatted by
+`ctx.preferences`, so a change of region redraws them. The broken fixture's date has a kind facets
+don't have, so `facetsProblem` refuses it. Row actions (`facet-*`) move a fixture; a row offers only
+the moves that change it (a deleted one only Restore), and each move notifies `records` with the
+fixture's id (`{ unchanged: true }` otherwise).
+
+The Linked item is SDK Explorer's own item, with a `LinkPolicy` and the `LinkMemory` reconcile
+returns. `reread` reads the record (through the service, or the fixtures directly without
+`services`), treats null as `existence: "deleted"`, logs a note once when the facets are refused,
+and otherwise calls `reconcile(facets, policy, memory, item, { title, source, today })` and applies
+the outcome, due date, notes and memory. It runs when `records` becomes available, on each change
+signal for the linked record (`onServiceChange`), on Re-read and after each policy change; with
+Missed signals on, signals are only counted. Reconcile is level-triggered, so one read lands where
+following each signal would have, except that a due date doesn't move while the item is closed:
+it catches up when the item reopens. A change made in the Change it by hand form sets the item's
+`manual` flags, which the policy leaves alone and notes; the next automatic change clears them.
+
+## Formats
+
+`formatsPage` (`src/formats.ts`) puts typed values (`typed.money`, `date`, `dateTime`, `number`,
+`quantity`, `text`) in each place the SDK takes them: table cells and their `sub`, row stats and
+details, a group summary, a list's subtitle and meta, stats, details, a text node and the page
+summary. With `ui.typed-values` ToolBelt formats them by the person's preferences; without it the
+SDK formats them by `ctx.preferences` before sending. The preferences card reads `ctx.preferences`
+and counts `onPreferences`, which stores the new preferences and re-sends the formatted line (built
+with `formatMoney` and `formatDateTime`); the SDK redraws open screens itself. The money and number
+fields need `ui.typed-values`; without it they are text fields that `formatsEvent` reads with
+`parseMoney` and `parseNumber` by `ctx.preferences`. Both refuse values out of range with
+`InvalidInput` and toast the exact value received.
 
 ## Views and instances
 

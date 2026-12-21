@@ -14,11 +14,11 @@ const details=(p:Page,card:string)=>Object.fromEntries(find(p,'card',card).child
 const calls=(p:Page)=>find(p,'list','service-calls').items;
 const callers=(p:Page)=>find(p,'table','echo-callers').rows;
 
-test('the manifest provides echo and uses it and explorer-missing, with services optional and its minimum ToolBelt kept',()=>{
+test('the manifest provides echo (and records) and uses them and explorer-missing, with services optional and its minimum ToolBelt kept',()=>{
  expect(manifest.capabilities.optional).toContain('services');expect(manifest.capabilities.required).not.toContain('services');
  expect(manifest.requires.host).toBe('>=0.20.0');
- expect(manifest.services.provides).toEqual([expect.objectContaining({id:'echo',api:'1.1.0',title:'Echo (SDK Explorer)'})]);
- expect(manifest.services.uses.map((u:{id:string})=>u.id)).toEqual(['echo','explorer-missing']);
+ expect(manifest.services.provides).toEqual([expect.objectContaining({id:'echo',api:'1.1.0',title:'Echo (SDK Explorer)'}),expect.objectContaining({id:'records',api:'1.0.0'})]);
+ expect(manifest.services.uses.map((u:{id:string})=>u.id)).toEqual(['echo','explorer-missing','records']);
  // Its own echo serves its own use; the SDK's package check accepts the manifest.
  expect(apiServes(manifest.services.provides[0].api,manifest.services.uses[0].api)).toBe(true);
  expect(()=>parsePackageManifest(manifest)).not.toThrow();
@@ -91,7 +91,8 @@ test('SDK Explorer calls its own echo: available, the answer with its caller, an
   expect(calls(page).map(c=>c.dot)).toEqual([...Array(6).fill({color:'red',label:expect.any(String)}),{color:'green',label:'answered'}]);
   expect(calls(page).find(c=>c.title.startsWith('Too large'))!.title).toBe(`Too large: echo.echo({"text":"x × ${LIMITS.serviceBytes}"})`);
   // The SDK refuses params over the limit before sending; the others reached ToolBelt.
-  expect(t.host.serviceCalls.map(c=>`${c.service}.${c.method}`)).toEqual(['echo.echo','echo.echo','echo.echo','echo.shout','explorer-missing.echo','explorer-undeclared.echo']);
+  // records (the Records tab's linked item reads it when it becomes available) isn't this tab's.
+  expect(t.host.serviceCalls.filter(c=>c.service!=='records').map(c=>`${c.service}.${c.method}`)).toEqual(['echo.echo','echo.echo','echo.echo','echo.shout','explorer-missing.echo','explorer-undeclared.echo']);
   // Refused calls aren't counted by echo.
   expect(callers(page)[0]!.cells.calls).toBe(1);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);

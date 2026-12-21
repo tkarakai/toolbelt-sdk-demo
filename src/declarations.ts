@@ -107,6 +107,29 @@ export const ACTIONS={
  'services-notify':{effect:'write',describe:'Tells echo’s consumers that fixture-1 and fixture-2 changed (a change signal with fixture ids)'},
  'services-notify-all':{effect:'write',describe:'Tells echo’s consumers that anything may have changed (a change signal without ids)'},
  'services-notify-twice':{effect:'write',describe:'Sends two change signals at once, which ToolBelt merges into one change for each consumer'},
+ // Records (record facets): moves of the records service's fixtures, each notifying records' consumers. Nothing leaves SDK Explorer.
+ 'facet-open':{effect:'write',describe:'Sets the fixture record’s status to open (the payment was reversed or is owed again)'},
+ 'facet-succeed':{effect:'write',describe:'Sets the fixture record’s status to succeeded (paid)'},
+ 'facet-fail':{effect:'write',describe:'Sets the fixture record’s status to failed (written off)'},
+ 'facet-cancel':{effect:'write',describe:'Sets the fixture record’s status to canceled (no longer owed)'},
+ 'facet-upcoming':{effect:'write',describe:'Sets the fixture record’s phase to upcoming'},
+ 'facet-active':{effect:'write',describe:'Sets the fixture record’s phase to active'},
+ 'facet-ended':{effect:'write',describe:'Sets the fixture record’s phase to ended'},
+ 'facet-on':{effect:'write',describe:'Turns the car fixture’s Service due condition on'},
+ 'facet-off':{effect:'write',describe:'Turns the car fixture’s Service due condition off (serviced)'},
+ 'facet-unknown':{effect:'write',describe:'Makes the car fixture’s Service due condition unknown (no odometer reading)'},
+ 'facet-later':{effect:'write',describe:'Moves the fixture record’s date a week later'},
+ 'facet-earlier':{effect:'write',describe:'Moves the fixture record’s date a week earlier'},
+ 'facet-archive':{effect:'write',describe:'Archives the fixture record'},
+ 'facet-unarchive':{effect:'write',describe:'Brings the archived fixture record back'},
+ 'facet-delete':{effect:'destructive',describe:'Deletes the fixture record: records.get answers null for it until Restore'},
+ 'facet-restore':{effect:'write',describe:'Brings the deleted fixture record back'},
+ 'facets-reset':{effect:'write',describe:'Puts every fixture record back as it started'},
+ 'linked-reread':{effect:'write',describe:'Reads the linked record again and reconciles the linked item with it'},
+ 'linked-missed':{effect:'write',describe:'Turns Missed signals on or off: while on, change signals are ignored until the next Re-read'},
+ 'linked-reset':{effect:'write',describe:'Starts the link over: a fresh item, the record’s default policy and an empty memory'},
+ // Formats (Language & region): the formatted line in the menu bar popover.
+ 'formats-line':{effect:'write',describe:'Sends or clears a line written with formatMoney and formatDateTime, sent again when the preferences change'},
  // Floating window: agents act on screens only, so these are the person's (`agent: false` keeps
  // them out of agents' lists of each screen's actions).
  'floating-ask':{effect:'view',agent:false},
@@ -141,6 +164,16 @@ export const FORMS={
  'floating-form':{effect:'write'},
  /** The Services tab's text for Call echo: a draft only the next call reads. */
  'echo-form':{effect:'view'},
+ /** The Records tab's link policy: each rule saves as it changes, and the item reconciles at once. */
+ 'link-policy':{effect:'write',fields:{
+  record:{describe:'Which fixture record the item is linked to: rent, passport, birthday, car, lease or broken. Changing it starts a new link.'},
+  outcomes:{describe:'Tags outcome: succeeded, failed, canceled. The item follows the record’s status when it is one of these.'},
+  cancel:{describe:'Tags when: archived, deleted, ended. The item is dropped when the record is archived, deleted or its phase ended.'},
+ }},
+ /** The Records tab's linked item, changed by hand: the policy leaves such changes alone. */
+ 'linked-item':{effect:'write',fields:{outcome:{describe:'open, succeeded (Done), failed or canceled (Dropped), set by hand'},due:{describe:'A date, YYYY-MM-DD, set by hand; empty clears it'}}},
+ /** The Formats tab's money and number fields: fixtures, kept in memory. */
+ 'formats-form':{effect:'write',fields:{amount:{describe:'An amount and currency (EUR, USD, GBP, JPY, HUF or KWD), such as "1234.50 EUR". Fixture only.'},distance:{describe:'A distance in km, 0 to 1000, one decimal. Fixture only.'}}},
  /** The Delete project dialog's question: a draft until Delete project. */
  'ask-form':{effect:'view'},
 } satisfies Record<string,FormDeclaration>;

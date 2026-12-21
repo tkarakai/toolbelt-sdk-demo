@@ -12,8 +12,9 @@ approve execution. Enable prereleases when selecting a prerelease. You can also 
 built archive in ToolBelt's plugin development mode. Toolbelt can include this same prebuilt package
 as its removable seed; the host preserves disable/removal choices across app upgrades.
 
-The Gallery, Tables, Views, Actions, Lines, Services, Forms, Output and Lifecycle tabs have `g`, `t`, `v`, `a`,
-`i`, `s`, `f`, `o` and `l` shortcuts, respectively. ⌘J opens its floating window: an ask bar that grows into a panel
+The Gallery, Tables, Views, Actions, Lines, Services, Records, Forms, Formats, Output and Lifecycle tabs have
+`g`, `t`, `v`, `a`, `i`, `s`, `r`, `f`, `n`, `o` and `l` shortcuts, respectively, listed in a sidebar
+(`tabs: "sidebar"`). ⌘J opens its floating window: an ask bar that grows into a panel
 over any screen, with canned answers. Its **In view** page (and the bar's "What's in view?") shows
 live which plugin and screen the main window has open behind it, with the last six changes
 (`in-view`, ToolBelt 0.34.0 or newer; older hosts get an explanation). SDK Explorer needs ToolBelt 0.20.0 or newer (plugin
@@ -78,6 +79,19 @@ or two signals at once, which ToolBelt merges within 250 ms into one change with
 echo's consumer it lists the last changes it heard. Echo tells the caller whose record a call changed,
 from inside the call, so after **Call echo** the change reads *yours*. Older ToolBelt disables the
 buttons and says what they need.
+
+The **Records** tab shows record facets (SDK 0.37.0): SDK Explorer provides a `records` service whose
+fixtures carry a status, phase, dates, a condition, progress and existence, and moves them between
+states from each row's menu, telling consumers which record changed. Its **Linked item** card links
+SDK Explorer's own item to one record with an editable link policy and runs the SDK's `reconcile` on
+every change signal and Re-read, showing the outcome and due date it gives the item, its reason lines
+and notes, and the memory it keeps. Changes by hand win; **Missed signals** shows that a Re-read
+catches up. It works on any ToolBelt; without services the card reads the fixtures directly.
+
+The **Formats** tab shows typed values (`preferences` and `ui.typed-values`, ToolBelt 0.49.0): money,
+dates, numbers and quantities that ToolBelt formats by Settings → Language & region, a money field and a
+number field, and a line formatted with the SDK's `formatMoney` and `formatDateTime` that SDK Explorer
+sends again when the preferences change. Older ToolBelt gets text SDK Explorer formatted.
 
 The Actions tab's Results and navigation card also opens a screen by plugin id (`navigate.plugins`, ToolBelt
 0.46.0): **Show on Views by plugin id** names SDK Explorer itself, as another plugin would, and **Show a missing
