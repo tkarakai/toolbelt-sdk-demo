@@ -29,13 +29,14 @@ export const find=<T extends Node['type']>(tree:Node,type:T,id:string)=>walk(tre
  * A started plugin with its own data folder (`saved` seeds `demo.json`; `close()` removes it), and helpers to open
  * instances, send events (an `agent:` instance's come from an agent) and read accepted trees. The host
  * offers every manifest capability, or `capabilities` when given. `services` fakes the services it
- * uses (`selfServices()` routes its echo calls to itself, as ToolBelt does).
+ * uses (`selfServices()` routes its echo and records calls to itself, as ToolBelt does). `options` passes
+ * the fake host's other options, such as `preferences`.
  */
-export async function started(state:State=initialState(),saved?:unknown,capabilities:string[]=[...manifest.capabilities.required,...manifest.capabilities.optional],services?:(host:()=>ReturnType<typeof fakeHost>)=>Record<string,FakeService>){
+export async function started(state:State=initialState(),saved?:unknown,capabilities:string[]=[...manifest.capabilities.required,...manifest.capabilities.optional],services?:(host:()=>ReturnType<typeof fakeHost>)=>Record<string,FakeService>,options:Omit<Parameters<typeof fakeHost>[1]&{},'services'>={}){
  const data=mkdtempSync(join(tmpdir(),'sdk-demo-test-'));process.env.TOOLBELT_DATA_DIR=data;
  if(saved!==undefined)writeFileSync(join(data,'demo.json'),JSON.stringify(saved));
  let host:ReturnType<typeof fakeHost>;
- host=fakeHost(sdkExplorer(state),services?{services:services(()=>host)}:{});
+ host=fakeHost(sdkExplorer(state),{...options,...(services?{services:services(()=>host)}:{})});
  const close=host.close;host.close=()=>{close();rmSync(data,{recursive:true,force:true});};
  await host.hello(capabilities);
  const renders=(surface:string,instance:string)=>host.messages.filter((m):m is Extract<PluginMessage,{type:'render'}>=>m.type==='render'&&m.surface===surface&&m.instance===instance);
@@ -52,14 +53,16 @@ export const SELF:ServiceCaller={plugin:manifest.id,name:manifest.name,repo:mani
 /** What ToolBelt tells a plugin that uses a service nobody provides. */
 export const NOBODY:ServiceState={state:'unavailable',reason:'No installed plugin provides explorer-missing 1.0.'};
 /**
- * The services SDK Explorer uses, as ToolBelt serves them: echo is its own, so its calls go to its
- * own echo with itself as the caller (any method: echo answers unknown ones), and explorer-missing
- * has no provider.
+ * The services SDK Explorer uses, as ToolBelt serves them: echo and records are its own, so their
+ * calls go to its own provider with itself as the caller (any method: echo answers unknown ones), and
+ * explorer-missing has no provider.
  */
 export const selfServices=(host:()=>ReturnType<typeof fakeHost>):Record<string,FakeService>=>{
- const relay=(method:string)=>async(params:unknown)=>{const a=await host().call('echo',method,params,{caller:SELF});if(!a.ok)throw new ServiceCallError(a.error.code,a.error.message);return a.data;};
+ const relay=(method:string,service='echo')=>async(params:unknown)=>{const a=await host().call(service,method,params,{caller:SELF});if(!a.ok)throw new ServiceCallError(a.error.code,a.error.message);return a.data;};
+ const records=manifest.services.provides.find((p:{id:string})=>p.id==='records');
  return {
   echo:{state:{state:'available',provider:{id:manifest.id,name:manifest.name,version:manifest.version,api:manifest.services.provides[0].api}},methods:{echo:relay('echo'),shout:relay('shout')}},
+  records:{state:{state:'available',provider:{id:manifest.id,name:manifest.name,version:manifest.version,api:records.api}},methods:{get:relay('get','records'),list:relay('list','records')}},
   'explorer-missing':{state:NOBODY},
  };
 };

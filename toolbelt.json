@@ -65,7 +65,9 @@
       "ui.composer-lines",
       "ui.recurrence-field",
       "ui.recurrence-choices",
-      "navigate.plugins"
+      "navigate.plugins",
+      "preferences",
+      "ui.typed-values"
     ]
   },
   "data": {
@@ -74,6 +76,7 @@
   "assets": {
     "badge": "assets/badge.svg"
   },
+  "tabs": "sidebar",
   "screens": [
     {
       "id": "gallery",
@@ -119,11 +122,25 @@
       "shortcut": "s"
     },
     {
+      "id": "records",
+      "title": "Records",
+      "icon": "link-2",
+      "role": "content",
+      "shortcut": "r"
+    },
+    {
       "id": "forms",
       "title": "Forms",
       "icon": "sliders-horizontal",
       "role": "content",
       "shortcut": "f"
+    },
+    {
+      "id": "formats",
+      "title": "Formats",
+      "icon": "globe",
+      "role": "content",
+      "shortcut": "n"
     },
     {
       "id": "output",
@@ -159,6 +176,12 @@
         "api": "1.1.0",
         "title": "Echo (SDK Explorer)",
         "description": "Answers with the text a plugin sends and who sent it. Keeps how many calls each plugin made and its last text, in memory, until asked to forget. Tells a caller when its record changes (its repository/plugin id)."
+      },
+      {
+        "id": "records",
+        "api": "1.0.0",
+        "title": "Records (SDK Explorer)",
+        "description": "Fixture records with facets: get({ id }) answers { id, title, facets }, or null once deleted; list() answers every record still there. Notifies consumers with a record's id when it changes."
       }
     ],
     "uses": [
@@ -171,6 +194,11 @@
         "id": "explorer-missing",
         "api": "1.0",
         "purpose": "Shows what a plugin sees when no installed plugin provides a service it uses"
+      },
+      {
+        "id": "records",
+        "api": "1.0",
+        "purpose": "Links an item of its own to a record and reconciles it with the record's facets"
       }
     ]
   }

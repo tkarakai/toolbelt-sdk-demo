@@ -22,7 +22,7 @@ test('table sort comes from the view and reorders rows in both directions',()=>{
 test('queue table: sections, unread until selected, drag between sections and modifier-key moves',()=>{const s=initialState();const c={invalidate(){},copy(){},badge(){},toast(){},declare(){},navigate(){return true;},recorded(){}};const q=()=>{const t=screen('table',s);if(t.type!=='page'||t.children[1]?.type!=='table')throw Error('Missing queue');return t.children[1];};
  expect(q()).toMatchObject({reorder:true,selectEvents:true,appearance:'document'});
  // Each fixture's effort is a shaded tag: five steps of orange, from the full color to the lightest.
- expect(q().rows.slice(0,6).map(r=>{const n=r.cells.name;return typeof n==='object'&&n?n.tags?.[0]?.shade:undefined;})).toEqual([1,0.75,0.5,0.25,0,0.5]);expect(q().sections?.map(x=>x.id)).toEqual(['pinned','inbox','working','snoozed','done']);expect(q().actions?.map(a=>a.key)).toEqual(['alt+up','alt+down','shift+u']);
+ expect(q().rows.slice(0,6).map(r=>{const n=r.cells.name;return typeof n==='object'&&n&&!('typed'in n)?n.tags?.[0]?.shade:undefined;})).toEqual([1,0.75,0.5,0.25,0,0.5]);expect(q().sections?.map(x=>x.id)).toEqual(['pinned','inbox','working','snoozed','done']);expect(q().actions?.map(a=>a.key)).toEqual(['alt+up','alt+down','shift+u']);
  expect(q().rows.find(r=>r.id==='q2')?.unread).toBe(true);event(s,'select',{table:'queue',rowId:'q2'},c);expect(q().rows.find(r=>r.id==='q2')?.unread).toBeUndefined();
  event(s,'reorder',{table:'queue',rowId:'q3',section:'working',before:'q4'},c);expect(q().rows.filter(r=>r.group==='working').map(r=>r.id)).toEqual(['q3','q4']);
  event(s,'reorder',{table:'queue',rowId:'q1',section:'snoozed',before:null},c);expect(q().rows.find(r=>r.id==='q1')?.group).toBe('pinned');

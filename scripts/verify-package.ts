@@ -73,7 +73,8 @@ try {
     changeHeard = false,
     summarized = false,
     alreadySo = false,
-    pasted = false;
+    pasted = false,
+    recordsServed = false;
   /** Services: SDK Explorer's own calls to echo, relayed back to it as ToolBelt does (ToolBelt's id → its id). */
   const relayed = new Map<string, string>();
   let echoId = "";
@@ -109,6 +110,8 @@ try {
         send({ type: "open", surface: "screen:actions", instance: agent });
         // Services: another plugin calls echo, then ToolBelt asks echo to forget it.
         send({ type: "service-call", id: "check-echo", service: "echo", method: "echo", params: { text: "Hi" }, caller: { plugin: "package-check", name: "Package check", repo: "example/package-check" } });
+        // Record facets: another plugin reads a fixture record.
+        send({ type: "service-call", id: "check-records", service: "records", method: "get", params: { id: "rent" }, caller: { plugin: "package-check", name: "Package check", repo: "example/package-check" } });
       }
       // SDK Explorer uses its own echo: ToolBelt passes the call back to it, naming it as the caller.
       if (msg.type === "service-call") {
@@ -132,6 +135,7 @@ try {
           send({ type: "service-forget", id: "check-forget", service: "echo", caller: { plugin: "package-check", name: "Package check", repo: "example/package-check" } });
         }
         if (msg.id === "check-forget") forgotten = msg.ok;
+        if (msg.id === "check-records") recordsServed = msg.ok && msg.data?.id === "rent" && msg.data?.facets?.status?.state === "open" && msg.data?.facets?.dates?.[0]?.kind === "due";
       }
       if (msg.type === "render") {
         if (msg.instance === "person") rendered.add(msg.surface);
@@ -247,13 +251,14 @@ try {
     !summarized ||
     !alreadySo ||
     !pasted ||
+    !recordsServed ||
     !existsSync(join(data, "cache", "summary.json")) ||
     results.size !== ids ||
     [...results.values()].some((r) => r.error)
   )
     throw Error("Demo clean package contract failed");
   console.log(
-    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation (also to a screen by plugin id), lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), change signals (fixture ids sent, echo's own tagged with its call and heard back as yours), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
+    `Clean demo package: protocol 3 declarations, a result for each of ${ids} events, an agent's write returning data, an approval preview with a mark, an approval summary with what its dialog picked, an unchanged result, a pasted list, a record put back by a revert, the snapshot-excluded cache, tagged navigation (also to a screen by plugin id), lines (empty at start, the samples once sent, a leaves button navigating to its row), echo (a caller's call, a forget and SDK Explorer calling itself), a record with facets from records, change signals (fixture ids sent, echo's own tagged with its call and heard back as yours), views in an agent instance, redeclaration, all screens and the floating window (bar to panel, the screen in view), prepare deferral/retry, shutdown pass.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

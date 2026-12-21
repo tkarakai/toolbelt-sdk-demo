@@ -9,6 +9,8 @@ import {floating,floatingEvent,floatingInView,floatingVoice} from './floating';
 import {ACTIONS,FORMS} from './declarations';
 import {linkSearch} from './tag-search';
 import {askClosed,askPreview} from './ask';
+import {RECORDS,recordsChanged,recordsEvent,recordsService,recordsState} from './records';
+import {formatLines,formatsEvent,lineSent,preferencesChanged} from './formats';
 import {actionsPreview,actionsRevert,instanceClosed,instanceOpened,outcome,recordEvent,revertAnswered} from './actions';
 
 /** A folder in the data folder that snapshots leave out (`history.exclude`): what's in it is rebuilt from the state. */
@@ -31,7 +33,8 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
  };
  /** Pushes the lines (`ui.lines`) when they differ from the last push; a host without the capability gets nothing. */
  let pushed='';
- const pushLines=(c:Pick<Context,'lines'>)=>{const lines=sampleLines(state.lines),key=JSON.stringify(lines);if(key===pushed)return;pushed=key;c.lines(lines);};
+ // The Formats tab's formatted line joins the samples when it's on; it changes with the preferences.
+ const pushLines=(c:Pick<Context,'lines'>)=>{const lines=[...sampleLines(state.lines),...formatLines(state.formats)],key=JSON.stringify(lines);if(key===pushed)return;pushed=key;c.lines(lines);lineSent(state.formats);};
  const save=()=>{writeFileSync(file(),JSON.stringify({count:state.count,labelKinds:state.labelKinds}));rebuild();};
  return {
   views:()=>declarations(state),
@@ -40,9 +43,10 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   // Snapshots of the data folder leave out the rebuildable cache: changes in it don't count, and a restore leaves it as it is.
   history:{exclude:[CACHE]},
   // Services it provides (manifest services.provides): echo, which it also calls itself.
-  services:{[ECHO]:echoService(state.services,c=>c.invalidate('screen:services'))},
+  // records: fixture records with facets (SDK 0.37.0), which the Records tab's linked item uses too.
+  services:{[ECHO]:echoService(state.services,c=>c.invalidate('screen:services')),[RECORDS]:recordsService(state.records)},
   start(c){
-   state.hostCapabilities=[...c.capabilities];state.sandbox=c.sandbox;mkdirSync(dataDir(),{recursive:true});
+   state.hostCapabilities=[...c.capabilities];state.sandbox=c.sandbox;state.formats.prefs=state.records.prefs=c.preferences;mkdirSync(dataDir(),{recursive:true});
    if(existsSync(file())){const saved=JSON.parse(readFileSync(file(),'utf8'));state.count=Number(saved.count)||0;state.labelKinds=savedLabelKinds(saved.labelKinds)??state.labelKinds;}
    state.packageFixture=readFileSync(payload("example.txt"),"utf8").trim();state.packagePath=packageRoot();c.badge(state.count);
    // Lines start empty: the Lines tab sends the samples when the person asks.
@@ -58,9 +62,16 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   voice:floatingVoice(state.floating),
   // The screen in view (`in-view`): the floating window's In view page shows it and its last changes.
   onInView(inView,c){floatingInView(state.floating,inView);c.invalidate('floating');},
-  onServiceState(service,status,c){serviceStateChanged(state.services,service,status);c.invalidate('screen:services');},
+  // records becoming available means anything may have changed while SDK Explorer couldn't hear: the linked item reads it again.
+  async onServiceState(service,status,c){serviceStateChanged(state.services,service,status);c.invalidate('screen:services');if(service===RECORDS&&await recordsState(state.records,status,c,state.hostCapabilities))c.invalidate('screen:records');},
   // Change signals for echo (`services.changes`): not an event, so it only records and redraws, without a toast.
-  onServiceChange(service,change,c){if(serviceChanged(state.services,service,change))c.invalidate('screen:services');},
+  // For records, the linked item reads the record again and reconciles (level-triggered), unless it's missing signals on purpose.
+  async onServiceChange(service,change,c){
+   if(serviceChanged(state.services,service,change))c.invalidate('screen:services');
+   if(service===RECORDS&&await recordsChanged(state.records,change,c,state.hostCapabilities))c.invalidate('screen:records');
+  },
+  // Language & region (`preferences`): screens render again by themselves; the formatted line is plain text, so it goes again.
+  onPreferences(preferences,c){state.records.prefs=preferences;if(preferencesChanged(state.formats,preferences))pushLines(c);},
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
   onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);if(surface==='screen:actions')askClosed(state.ask,instance);c.invalidate('screen:actions');},
@@ -80,8 +91,10 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
    try{
     if(surface==='floating')result=floatingEvent(state.floating,name,payload,c)?undefined:false;
     else{
-     // The Services tab's calls wait for their answer; everything else is handled at once.
-     const served=await servicesEvent(state.services,name,payload,c);
+     // The Services and Records tabs' calls wait for their answer; everything else is handled at once.
+     let served=await servicesEvent(state.services,name,payload,c);
+     if(served==='unknown')served=await recordsEvent(state.records,name,payload,c,state.hostCapabilities);
+     if(served==='unknown')served=formatsEvent(state.formats,name,payload,c,state.hostCapabilities);
      if(served==='unknown')result=event(state,name,payload,c,info);
      else{logEvent(state,name,payload,info);result=served;c.invalidate();}
     }
