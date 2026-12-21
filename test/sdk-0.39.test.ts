@@ -44,7 +44,7 @@ test('Size is a segmented select; without ui.segmented-field the SDK sends a dro
    expect(await t.event('screen:forms',PERSON,'field',{form:'preferences',field:'size',value:'huge'})).toMatchObject({error:'Size takes Small, Medium, Large'});
    expect(t.state.fields.size).toBe('large');
    expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
-  }finally{t.host.close();}
+  }finally{await t.host.close();}
  }
 });
 
@@ -65,7 +65,7 @@ test('the day, weekday and month styles are typed with ui.date-styles, and text 
     expect(JSON.stringify(find(p,'card','formats-dates'))).toContain('lacks ui.date-styles');
    }
    expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
-  }finally{t.host.close();}
+  }finally{await t.host.close();}
  }
 });
 
@@ -87,7 +87,7 @@ test('Today uses ctx.today() in the person’s time zone and the SDK’s formatt
   expect(items['ctx.today()']).toBe(localToday({timeZone:'Europe/Berlin'}));
   expect(items['formatTimeOfDay(9, 30)']).toBe('09:30');
   expect(items['formatMonthDay(today)']).toBe(formatMonthDay(localToday({timeZone:'Europe/Berlin'}),DE));
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Tables is a screen of only tables; Bills folds Due, totals each long-named group and carries 3–5 stats, one row only stats',async()=>{
@@ -109,12 +109,13 @@ test('Tables is a screen of only tables; Bills folds Due, totals each long-named
    expect(group.summary).toEqual({label:'Total',value:{typed:'money',minor:g.rows.reduce((a,b)=>a+b.minor,0),currency:'EUR'},column:'amount'});
   }
   const row=(id:string)=>bills.rows.find(r=>r.id===id)!;
-  expect(bills.rows.map(r=>r.stats?.length)).toEqual([3,4,5,3]);
+  // Mobile phone, overdue, has a drawer (`pane`, SDK 0.40.0) that replaces its stats and details.
+  expect(bills.rows.map(r=>r.stats?.length)).toEqual([undefined,3,4,5,3]);
   expect(row('bill-power').cells.due).toEqual({typed:'date',date:addDays(today,2),style:'day'});
   expect(row('bill-water').details).toBeUndefined();
   expect(row('bill-water').stats?.map(s=>s.label)).toEqual(['Amount','Due','Last paid']);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the Gallery’s ledger is a table in a card with no growing column',()=>{
@@ -163,7 +164,7 @@ test('Edit payment… has a long title, a one-line field, free-form and fixed co
   expect(t.page('screen:forms').dialog).toBeUndefined();
   expect(t.state.keyboard.payment.name).toBe('Power');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Label fixture… focuses its tags field, and a closed instance takes its draft with it',async()=>{
@@ -183,7 +184,7 @@ test('Label fixture… focuses its tags field, and a closed instance takes its d
   expect(t.state.keyboard.drafts['agent:check']).toBeDefined();
   await t.host.closeInstance('screen:forms','agent:check');
   expect(t.state.keyboard.drafts['agent:check']).toBeUndefined();
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('subtitleMono sets paths, ids and JSON in monospace, and leaves other subtitles in the body font',()=>{
@@ -213,7 +214,7 @@ test('the money field keeps a currency picked beside an empty amount (the field 
   await fill({value:{minor:500,currency:'GBP'}});expect(amount()).toMatchObject({value:{minor:500,currency:'GBP'},currency:'GBP'});
   await fill({value:null});expect(amount()).toMatchObject({value:null,currency:'GBP'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('reconcile gets prefs: the linked item’s reason lines write dates by the person’s region',async()=>{
@@ -226,5 +227,5 @@ test('reconcile gets prefs: the linked item’s reason lines write dates by the 
   const line=t.state.records.linked.entries.find(e=>e.kind==='auto')!.text;
   expect(line).toBe(`Due ${formatDate(due,DE)}: 2 days before “Due” of Rent, next month (SDK Explorer)`);
   expect(formatDate(due,DE)).not.toBe(formatDate(due,DEFAULT_PREFERENCES));
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

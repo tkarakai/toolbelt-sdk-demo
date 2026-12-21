@@ -39,7 +39,7 @@ test('item actions report what they changed, as the drawer labels it, and only r
   expect((await act(t,'item-raise',{rowId:'i1'})).records).toEqual([]);
   expect((await act(t,'toggle-tip',{rowId:'effects'})).records).toEqual([]);
   expect(t.host.invalid).toEqual([]);expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the share code is recorded as sensitive, and only its revert payload keeps the code',async()=>{
@@ -61,7 +61,7 @@ test('the share code is recorded as sensitive, and only its revert payload keeps
   const refused=await back(t,'item-new-code',undone.records[0]!);
   expect(refused).toMatchObject({handled:false,error:'“Water the fixture plant”’s Share code changed since, so SDK Explorer leaves it.'});
   expect(refused.error).not.toContain(t.state.actions.items[0]!.code);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the drawer’s fields report nothing: ToolBelt records write-form fields itself',async()=>{
@@ -77,7 +77,7 @@ test('the drawer’s fields report nothing: ToolBelt records write-form fields i
   const form=find(t.page(S),'form','item-pane');
   expect(form.fields.map(f=>[f.id,f.label])).toEqual([['title','Title'],['priority','Priority'],['note','Note'],['code','Share code']]);
   expect(form.fields.find(f=>f.id==='code')).toMatchObject({type:'text',sensitive:true});
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('revert puts a change back, reports it, and can itself be reverted',async()=>{
@@ -104,7 +104,7 @@ test('revert puts a change back, reports it, and can itself be reverted',async()
   // The card lists what SDK Explorer answered.
   expect(JSON.stringify(find(t.page(S),'card','history'))).toContain('item-delete · i3');
   expect(t.state.actions.reverts.map(r=>r.outcome)).toEqual(['put back','put back','put back','put back']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('revert refuses a row that moved on since or is gone, and always refuses Rename',async()=>{
@@ -138,7 +138,7 @@ test('revert refuses a row that moved on since or is gone, and always refuses Re
   expect(outcomes).toEqual(['failed','refused','refused','refused','refused']);
   const card=JSON.stringify(find(t.page(S),'card','history'));
   expect(card).toContain('refused: SDK Explorer never reverts Rename');expect(card).toContain('moved on since');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('each drawer ends with its history node only where the host offers ui.history',async()=>{
@@ -158,7 +158,7 @@ test('each drawer ends with its history node only where the host offers ui.histo
   const card=JSON.stringify(find(t.page(S),'card','history'));
   expect(card).toContain('its drawer ends with its history');
   expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
  // An older host: no node (it would reject one), a note in each drawer, and the card says so.
  const old=await started(undefined,undefined,manifest.capabilities.required);
  try{
@@ -173,7 +173,7 @@ test('each drawer ends with its history node only where the host offers ui.histo
   // Previews don't promise a revert that host can't do.
   expect((await old.host.preview(S,'item-clear-note',{rowId:'i1'},{instance:AGENT}))).toMatchObject({text:expect.stringContaining('Nothing keeps a copy.')});
   expect(old.host.rejected).toEqual([]);expect(old.host.invalid).toEqual([]);
- }finally{old.host.close();}
+ }finally{await old.host.close();}
 });
 
 test('snapshots leave out cache/, where SDK Explorer really writes a rebuildable summary',async()=>{
@@ -197,7 +197,7 @@ test('snapshots leave out cache/, where SDK Explorer really writes a rebuildable
   const lifecycle=JSON.stringify(t.host.tree('screen:lifecycle'));
   expect(lifecycle).toContain('History snapshots');expect(lifecycle).toContain('Leave out cache/');
   expect(lifecycle).toMatch(/\(\d+× since start\)/);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('every declared revertible action is one whose records the Actions tab explains',()=>{

@@ -21,5 +21,5 @@ test('an agent’s pane field change goes through while the field holds what it 
   expect(refused).toMatchObject({handled:false,error:expect.stringContaining('conflict'),conflict:{value:'From the person'}});
   expect(t.state.actions.items[0]?.note).toBe('From the person');
   expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

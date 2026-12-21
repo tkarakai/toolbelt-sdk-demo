@@ -22,6 +22,11 @@ export const ACTIONS={
  'queue-up':{effect:'write'},
  'queue-down':{effect:'write'},
  'queue-unread':{effect:'write'},
+ // Tables › Bills: the overdue bill's drawer buttons (fixtures: nothing is paid or scheduled).
+ 'bill-pay':{effect:'write',describe:'Marks Mobile phone, the overdue bill, paid. A fixture: nothing is paid'},
+ 'bill-unpay':{effect:'write',describe:'Marks Mobile phone unpaid again, so it is overdue'},
+ 'bill-remind':{effect:'write',describe:'Sets a fixture reminder for Mobile phone tomorrow, or cancels the one set; nothing is scheduled'},
+ 'bill-transfer':{effect:'view',describe:'Copies a fixture account number to pay Mobile phone by bank transfer; nothing is paid'},
  'queue-more':{effect:'view',describe:'The Done section’s Show older button: shows 4 more older done fixtures, in this copy of the screen only.'},
  // Views.
  'add-label':{effect:'write',describe:'Adds the next label kind as a filter (saved with the counter)'},

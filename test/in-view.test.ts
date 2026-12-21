@@ -51,7 +51,7 @@ test('the floating window follows the screen in view: the bar’s suggestion, th
   expect(new Set(log.items.map(i=>i.id)).size).toBe(4);
   expect(log.items.every(i=>typeof i.metaAt==='number')).toBe(true);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the log keeps the last few changes, newest first',()=>{
@@ -73,5 +73,5 @@ test('without in-view the bar and the page say the host doesn’t tell',async()=
   expect(child(page,'details')).toBeUndefined();expect(child(page,'list')).toBeUndefined();
   expect(child(page,'markdown')!.text).toContain('`in-view`');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

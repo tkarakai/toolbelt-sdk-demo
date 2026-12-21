@@ -20,7 +20,7 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, what echo keeps per caller, and the change signals it sends and hears (`services.changes`) |
 | `src/records.ts` | The Records screen (record facets): the `records` service and its fixtures, the moves between states, the linked item's link policy, `reconcile` and memory, and its timeline |
 | `src/formats.ts` | The Formats screen (`preferences`, `ui.typed-values`): typed values in each place, the money and number fields, the preferences card and its formatted line |
-| `src/bills.ts` | The Tables tab's Bills table (a folding column, group totals, 3–5 row stats, a stats-only row) and the Gallery's ledger card (a table in a card with no growing column) |
+| `src/bills.ts` | The Tables tab's Bills table (a folding column, group totals, 3–5 row stats, a stats-only row, an overdue row whose drawer has labelled section buttons and whose buttons it handles) and the Gallery's ledger card (a table in a card with no growing column) |
 | `src/keyboard.ts` | The Forms tab's Dialogs and the keyboard card: the Edit payment and Label fixture dialogs, their per-instance drafts and events |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
@@ -360,7 +360,9 @@ navigation tagged with its event, lines (an empty set at start, the eight sample
 button from surface `lines` navigating to its row), echo answering another plugin and forgetting it, SDK Explorer's
 call to its own echo, change signals (fixture ids sent, echo's own tagged with the relayed call and heard back as `yours`), the screen in view named by the floating bar after an `in-view` message, an agent's SDK-applied search, a redeclaration, preparation
 deferral/retry and shutdown. `test/views.test.ts`, `test/actions.test.ts`, `test/lines.test.ts`, `test/swipe.test.ts`, `test/services.test.ts` and `test/sdk-0.35.test.ts` drive the real
-definition through the SDK's `fakeHost` (`test/host.ts`), which rejects undeclared ids as ToolBelt does. Unit tests
+definition through the SDK's `fakeHost` (`test/host.ts`), which rejects undeclared ids as ToolBelt does. Its `close()`
+runs SDK Explorer's `stop`, which saves into the test's data folder, and resolves after it: await it, so the folder
+is removed only then and no `stop` writes into the next test's folder. Unit tests
 cover node/field inventory, event behavior, row ordering, idempotent initialization and
 both optional-capability branches. Use ToolBelt's plugin development mode for real rendering, mouse,
 keyboard, dialogs, themes, zoom, narrow layouts, assets and the menu bar popover's lines. Every

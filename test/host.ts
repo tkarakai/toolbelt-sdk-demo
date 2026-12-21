@@ -26,7 +26,8 @@ export function walk(tree:Node,out:Node[]=[]):Node[]{
 export const find=<T extends Node['type']>(tree:Node,type:T,id:string)=>walk(tree).find((n):n is Extract<Node,{type:T}>=>n.type===type&&'id'in n&&n.id===id)!;
 
 /**
- * A started plugin with its own data folder (`saved` seeds `demo.json`; `close()` removes it), and helpers to open
+ * A started plugin with its own data folder (`saved` seeds `demo.json`; `close()` stops the plugin, so its `stop`
+ * saves there, then removes it: await it before the next test sets its own folder), and helpers to open
  * instances, send events (an `agent:` instance's come from an agent) and read accepted trees. The host
  * offers every manifest capability, or `capabilities` when given. `services` fakes the services it
  * uses (`selfServices()` routes its echo and records calls to itself, as ToolBelt does). `options` passes
@@ -37,7 +38,8 @@ export async function started(state:State=initialState(),saved?:unknown,capabili
  if(saved!==undefined)writeFileSync(join(data,'demo.json'),JSON.stringify(saved));
  let host:ReturnType<typeof fakeHost>;
  host=fakeHost(sdkExplorer(state),{...options,...(services?{services:services(()=>host)}:{})});
- const close=host.close;host.close=()=>{close();rmSync(data,{recursive:true,force:true});};
+ // The fake host's close() sends `shutdown` and resolves once `stop` has run: only then is the folder free to go.
+ const close=host.close;let closing:Promise<void>|undefined;host.close=()=>closing??=close().finally(()=>rmSync(data,{recursive:true,force:true}));
  await host.hello(capabilities);
  const renders=(surface:string,instance:string)=>host.messages.filter((m):m is Extract<PluginMessage,{type:'render'}>=>m.type==='render'&&m.surface===surface&&m.instance===instance);
  const page=(surface:string,instance=PERSON)=>{const t=host.tree(surface,instance);if(!t||t.type!=='page')throw Error(`No page accepted for ${surface} ${instance}: ${JSON.stringify(host.rejected)}`);return t as Page;};

@@ -30,7 +30,7 @@ test('items’ drawers are sent only for the rows ToolBelt asks for',async()=>{
   expect(after.filter(r=>r.pane).map(r=>r.id)).toEqual(['i2']);
   expect(after.find(r=>r.id==='i2')!.pane![0]).toMatchObject({type:'form',id:'item-pane'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.lazy-panes every item’s drawer is sent, as before',async()=>{
@@ -40,7 +40,7 @@ test('without ui.lazy-panes every item’s drawer is sent, as before',async()=>{
   const rows=find(t.page('screen:actions'),'table','act-items').rows;
   expect(rows.every(r=>r.lazyPane===undefined&&r.pane?.[0]?.type==='form')).toBe(true);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Done offers its older fixtures a few at a time, in the copy that asked',async()=>{
@@ -56,7 +56,7 @@ test('Done offers its older fixtures a few at a time, in the copy that asked',as
   expect(olderRows(t.page('screen:table'))).toHaveLength(OLDER.length);
   expect(doneSection(t.page('screen:table')).more).toBeUndefined();
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.section-more Done lists every older fixture and has no button',async()=>{
@@ -66,7 +66,7 @@ test('without ui.section-more Done lists every older fixture and has no button',
   expect(olderRows(t.page('screen:table'))).toHaveLength(OLDER.length);
   expect(doneSection(t.page('screen:table')).more).toBeUndefined();
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Links’ keys share one catalog and list no values of their own',async()=>{
@@ -80,7 +80,7 @@ test('Links’ keys share one catalog and list no values of their own',async()=>
   // The catalog goes only where a key names it.
   await t.open('screen:gallery');expect(t.page('screen:gallery').tagCatalogs).toBeUndefined();
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.catalog-values the SDK lists the catalog’s values on each key',async()=>{
@@ -89,7 +89,7 @@ test('without ui.catalog-values the SDK lists the catalog’s values on each key
   await t.open('screen:forms');
   for(const k of links(t.page('screen:forms')).keys){expect(k.catalog).toBe('links');expect(k.values).toEqual(LINK_FIXTURES);}
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.rich-tag-picker Links is a plain picker with its values',async()=>{
@@ -100,5 +100,5 @@ test('without ui.rich-tag-picker Links is a plain picker with its values',async(
   expect(p.tagCatalogs).toBeUndefined();
   for(const k of links(p).keys){expect(k.catalog).toBeUndefined();expect(k.values).toEqual(LINK_FIXTURES);}
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

@@ -6,6 +6,7 @@ import {PERSON,RESERVED_EVENTS,type Node} from '@toolbelt/sdk';
 import {validateTree} from '@toolbelt/sdk/validation';
 import {ACTIONS,FORMS} from '../src/declarations';
 import {GUIDE} from '../src/actions';
+import {OVERDUE} from '../src/bills';
 import {SCREENS} from '../src/views';
 import {find,manifest,started,walk,type Page} from './host';
 
@@ -38,11 +39,14 @@ test('every action id and form is declared, used, and none is a built-in event n
   await t.event('floating',PERSON,'floating-ask',{composer:'floating-ask',text:'Hello'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
   // Each declared id appears in some tree or toast: the declarations aren't stale.
-  const trees=JSON.stringify([...SCREENS.flatMap(id=>[t.host.tree(`screen:${id}`),t.host.tree(`screen:${id}`,'agent:check')]),t.host.tree('floating'),t.host.messages.filter(m=>m.type==='render'&&m.surface==='floating').map(m=>m.type==='render'&&m.tree)]);
+  const shown=JSON.stringify([...SCREENS.flatMap(id=>[t.host.tree(`screen:${id}`),t.host.tree(`screen:${id}`,'agent:check')]),t.host.tree('floating'),t.host.messages.filter(m=>m.type==='render'&&m.surface==='floating').map(m=>m.type==='render'&&m.tree)]);
+  // Tables › Bills: the overdue bill's drawer offers Mark unpaid once it's paid.
+  await t.event('screen:table',PERSON,'bill-pay',{rowId:OVERDUE});
+  const trees=shown+JSON.stringify(t.host.tree('screen:table'));
   const toastButtons=['undo','undo-clear','line-undo'];
   for(const id of Object.keys(ACTIONS))if(!toastButtons.includes(id))expect(trees).toContain(`"id":"${id}"`);
   for(const id of Object.keys(FORMS))expect(trees).toContain(`"id":"${id}"`);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('a view action changes only the instance that sent it',async()=>{
@@ -55,7 +59,7 @@ test('a view action changes only the instance that sent it',async()=>{
   expect(JSON.stringify(t.page('screen:actions'))).not.toContain('Tip for');
   expect(action(t.page('screen:actions',AGENT),'toggle-tip')?.label).toBe('Hide tip');
   expect(action(t.page('screen:actions'),'toggle-tip')?.label).toBe('Show tip');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('writes return data, the split button offers alternatives, and the external action opens nothing',async()=>{
@@ -73,7 +77,7 @@ test('writes return data, the split button offers alternatives, and the external
   const guide=await t.event('screen:actions',AGENT,'open-guide',{rowId:'effects'});
   expect(guide).toMatchObject({handled:true,data:{url:GUIDE,opened:false}});
   expect(guide.toasts[0]?.text).toContain('opens nothing');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the destructive action confirms, and its toast\'s Undo brings the items back',async()=>{
@@ -94,7 +98,7 @@ test('the destructive action confirms, and its toast\'s Undo brings the items ba
   expect(items(t.page('screen:actions')).rows.map(r=>r.id)).toEqual(['i3','i2','i1']);
   // A second Undo has nothing to restore: not handled.
   expect(await t.host.event('toast','undo-clear',undefined)).toMatchObject({handled:false});
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the New item dialog is a per-instance draft form, saved by a write that returns the id',async()=>{
@@ -119,7 +123,7 @@ test('the New item dialog is a per-instance draft form, saved by a write that re
   await t.event('screen:actions',PERSON,'dialog-close',{dialog:'new-item'});
   expect(t.page('screen:actions').dialog).toBeUndefined();
   expect(await t.event('screen:actions',PERSON,'save-item',{dialog:'new-item'})).toMatchObject({handled:true,error:'No New item draft is open'});
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('rows: a pane form that saves each field, an input action, a split menu and a bulk write',async()=>{
@@ -144,7 +148,7 @@ test('rows: a pane form that saves each field, an input action, a split menu and
   await t.event('screen:actions',PERSON,'item-delete',{rowId:'i3'});
   expect(t.state.actions.items.map(i=>i.id)).toEqual(['i1','i2']);
   expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('results: an error, not handled, and the events panel with id, origin, instance and outcome',async()=>{
@@ -160,7 +164,7 @@ test('results: an error, not handled, and the events panel with id, origin, inst
   const panel=JSON.stringify(card(t.page('screen:actions'),'results'));
   for(const text of [r.id,AGENT,'agent (Test Agent)','data {\\"id\\":\\"i4\\"}','not handled','error: A fixture failure'])expect(panel).toContain(text);
   expect(find(t.page('screen:actions'),'table','act-events').rows.map(x=>x.id)).toEqual(log.map(e=>e.id));
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('navigation from an action is tagged with its event',async()=>{
@@ -172,7 +176,7 @@ test('navigation from an action is tagged with its event',async()=>{
   // Navigation sent outside a handler carries no event, so ToolBelt ignores it.
   t.host.context.navigate('views');await t.host.idle();
   expect(t.host.messages.filter(m=>m.type==='navigate').at(-1)).not.toHaveProperty('event');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('onOpen and onClose fire for every instance, and the Instances card shows them',async()=>{
@@ -189,7 +193,7 @@ test('onOpen and onClose fire for every instance, and the Instances card shows t
   // The closed copy took its draft with it.
   expect(t.state.actions.drafts[AGENT]).toBeUndefined();
   expect(t.host.context.open.has('screen:actions')).toBe(true);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('agents\' copies change only with their own events or shared data, so many copies stay within the render rate',async()=>{
@@ -213,7 +217,7 @@ test('agents\' copies change only with their own events or shared data, so many 
   await t.event('screen:actions','agent:late:actions','add-item',{rowId:'effects'});
   expect(agents.map(count)).toEqual(before.map(n=>n+1));
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the SDK fills the card table\'s sort, and clearing it shows items as they were added',async()=>{
@@ -236,7 +240,7 @@ test('the SDK fills the card table\'s sort, and clearing it shows items as they 
   expect(items(t.page('screen:actions',AGENT)).rows.map(r=>r.id)).toEqual(['i1','i2','i3','i4']);
   await t.event('screen:actions',PERSON,'sort',{table:'act-items',key:null,desc:false});
   expect(ids()).toEqual(['i1','i2','i3','i4']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the view lock makes onView refuse changes; the instance keeps its view',async()=>{
@@ -255,7 +259,7 @@ test('the view lock makes onView refuse changes; the instance keeps its view',as
   await t.event('screen:views',PERSON,'lock-view',{rowId:'view-state'});
   expect(await t.event('screen:views',PERSON,'filter',{filter:'status',values:['done']})).toMatchObject({handled:true});
   expect(t.page('screen:views').filters?.find(f=>f.id==='status')?.selected).toEqual(['done']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('allowed values: an agent\'s view outside them is refused, a saved one loses them',async()=>{
@@ -271,7 +275,7 @@ test('allowed values: an agent\'s view outside them is refused, a saved one lose
   expect(t.page('screen:views').filters?.find(f=>f.id==='status')?.selected).toEqual(['done']);
   expect(t.page('screen:views').controls?.[0]).toMatchObject({value:'any'});
   expect(JSON.stringify(t.page('screen:views'))).toContain('Allowed values');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('label kinds loaded in start are declared again without declare()',async()=>{
@@ -291,7 +295,7 @@ test('label kinds loaded in start are declared again without declare()',async()=
   // Adding one saves it for the next start.
   await t.event('screen:views',PERSON,'add-label',{rowId:'view-from-data'});
   expect(JSON.parse(await Bun.file(`${t.data}/demo.json`).text()).labelKinds).toEqual(['area','risk','size']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('every new tree validates against the SDK schema',async()=>{
@@ -300,5 +304,5 @@ test('every new tree validates against the SDK schema',async()=>{
   await t.open('screen:actions');await t.event('screen:actions',PERSON,'new-item',{rowId:'effects'});await t.event('screen:actions',PERSON,'toggle-tip',{rowId:'effects'});
   const p:Node=t.page('screen:actions');
   expect(()=>validateTree(p)).not.toThrow();
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

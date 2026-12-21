@@ -30,7 +30,7 @@ test('Repeats: a rule counted from Due, presets, Doesn’t repeat and As soon as
   const bad=await t.event('screen:forms',PERSON,'field',{form:'preferences',field:'repeat',value:{freq:'hourly'}});
   expect(bad.error).toContain('Repeats takes a rule');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('fallbacks: no choices without ui.recurrence-choices, plain text without ui.recurrence-field',async()=>{
@@ -39,7 +39,7 @@ test('fallbacks: no choices without ui.recurrence-choices, plain text without ui
   await t.open('screen:forms');const f=repeat(t);expect(f.type).toBe('recurrence');expect(f).not.toHaveProperty('choices');
   const r=await t.event('screen:forms',PERSON,'field',{form:'preferences',field:'repeat',value:'settled'});
   expect(r.error).toContain('Repeats takes a rule');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
  const s=initialState();const f=repeatField(s);
  expect(f).toMatchObject({type:'text',id:'repeat-fallback',value:next});
  expect(()=>validateTree({type:'page',children:[{type:'form',id:'preferences',fields:[f]}]})).not.toThrow();
@@ -54,5 +54,5 @@ test('field descriptions for agents: what each Labels tag means, and what Repeat
   expect(fields?.repeat?.describe).toContain('settled');
   // Agents may fill both: only the describe is declared.
   expect(Object.keys(FORMS.preferences.fields.labels)).toEqual(['describe']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
