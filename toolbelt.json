@@ -67,7 +67,9 @@
       "ui.recurrence-choices",
       "navigate.plugins",
       "preferences",
-      "ui.typed-values"
+      "ui.typed-values",
+      "ui.date-styles",
+      "ui.segmented-field"
     ]
   },
   "data": {

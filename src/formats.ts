@@ -16,7 +16,7 @@
 // The form has a money field (with other currencies to pick) and a number field (decimals, unit,
 // min, max); a toast says what SDK Explorer received. Older hosts get text fields it reads itself
 // with `parseMoney` and `parseNumber` by `ctx.preferences`.
-import {DEFAULT_PREFERENCES,InvalidInput,currencyOf,formatDateTime,formatMoney,formatNumber,formatTree,parseMoney,parseNumber,plainTyped,regionOf,typed,type Context,type EventResult,type Field,type Line,type Money,type Node,type Preferences,type Row,type TypedValue} from '@toolbelt/sdk';
+import {DEFAULT_PREFERENCES,InvalidInput,currencyOf,formatDateTime,formatDay,formatMoney,formatMonth,formatMonthDay,formatNumber,formatStamp,formatTimeOfDay,formatTree,formatWeekdayDate,localDateParts,parseMoney,parseNumber,plainTyped,regionOf,typed,type Context,type EventResult,type Field,type Line,type Money,type Node,type Preferences,type Row,type TypedValue} from '@toolbelt/sdk';
 import {jsonLines} from './records';
 
 /** The ToolBelt that ships preferences, typed values and money and number fields. */
@@ -37,11 +37,14 @@ export type FormatsState={
  /** Whether the formatted line is out, and what it said last. */
  lineOn:boolean,
  line?:{text:string,at:number,sends:number},
- amount:Money|null,distance:number|null,
+ amount:Money|null,
+ /** The money field's currency, kept beside an empty amount (the `field` event's `currency`, ToolBelt 0.50.0). */
+ currency:string,
+ distance:number|null,
  received:Received[],
  seq:number,
 };
-export const initialFormats=():FormatsState=>({prefs:{...DEFAULT_PREFERENCES},told:0,lineOn:false,amount:{minor:120000,currency:FIELD_CURRENCY},distance:42.2,received:[],seq:0});
+export const initialFormats=():FormatsState=>({prefs:{...DEFAULT_PREFERENCES},told:0,lineOn:false,amount:{minor:120000,currency:FIELD_CURRENCY},currency:FIELD_CURRENCY,distance:42.2,received:[],seq:0});
 
 /** Fixed fixture moments and dates, so every tree is the same until something changes. */
 const DAY=86_400_000,START=Date.now();
@@ -75,7 +78,14 @@ export function formatsEvent(f:FormatsState,name:string,payload:any,c:Effects,ca
  const {field,value}=payload,typedValues=capabilities.includes('ui.typed-values'),prefs=c.preferences;
  if(field==='amount'){
   let amount:Money|null;
-  if(value===null||value==='')amount=null;
+  if(value===null||value===''){
+   amount=null;
+   // ToolBelt 0.50.0 sends the currency picked beside an empty amount: render it back to keep the pick.
+   if(payload.currency!==undefined){
+    if(typeof payload.currency!=='string'||!FIELD_CURRENCIES.includes(payload.currency))throw new InvalidInput(`Amount’s currency is one of ${FIELD_CURRENCIES.join(', ')}`);
+    f.currency=payload.currency;
+   }
+  }
   else if(typedValues){
    // ToolBelt sends an exact value it already checked; the plugin checks it anyway, as untrusted input.
    if(!isMoney(value)||!FIELD_CURRENCIES.includes(value.currency))throw new InvalidInput(`Amount takes { minor, currency } in ${FIELD_CURRENCIES.join(', ')}`);
@@ -86,8 +96,8 @@ export function formatsEvent(f:FormatsState,name:string,payload:any,c:Effects,ca
    if(minor===null)throw new InvalidInput(`Can’t read “${value}” as an amount in ${FIELD_CURRENCY} (region ${prefs.region})`);
    amount={minor,currency:FIELD_CURRENCY};
   }
-  f.amount=amount;
-  const shown=amount?formatMoney(amount,prefs):'empty';
+  f.amount=amount;if(amount)f.currency=amount.currency;
+  const shown=amount?formatMoney(amount,prefs):`empty, ${f.currency} kept`;
   received(f,'Amount',amount,shown);
   c.toast(`Amount received: ${JSON.stringify(amount)} · ${shown}`);
   return {data:{amount}};
@@ -175,8 +185,8 @@ const SAMPLES:{label:string,value:TypedValue}[]=[
 
 function formFields(f:FormatsState,typedValues:boolean,prefs:Preferences):Field[]{
  if(typedValues)return [
-  {type:'money',id:'amount',label:'Amount',value:f.amount,currency:f.amount?.currency??FIELD_CURRENCY,currencies:FIELD_CURRENCIES,placeholder:'0.00',
-   description:`A money field: type it as your region writes it, “(${formatNumber(1234.5,prefs,2)})” for a negative. ToolBelt sends { minor, currency } on leaving it or ↵. Pick another currency beside the amount.`},
+  {type:'money',id:'amount',label:'Amount',value:f.amount,currency:f.amount?.currency??f.currency,currencies:FIELD_CURRENCIES,placeholder:'0.00',
+   description:`A money field: type it as your region writes it, “(${formatNumber(1234.5,prefs,2)})” for a negative. ToolBelt sends { minor, currency } on leaving it or ↵. Pick another currency beside the amount, even an empty one: SDK Explorer keeps it (the field event’s currency).`},
   {type:'number',id:'distance',label:'Distance',value:f.distance,...DISTANCE,placeholder:'0.0',
    description:`A number field: one decimal, in ${DISTANCE.unit}, from ${DISTANCE.min} to ${DISTANCE.max}. Esc puts the value back; emptying it sends null.`},
  ];
@@ -186,9 +196,33 @@ function formFields(f:FormatsState,typedValues:boolean,prefs:Preferences):Field[
  ];
 }
 
+/** Moments the stamp examples show: earlier today, two days ago and 40 days ago, counted from plugin start. */
+const STAMPS=[{label:'Earlier today',at:START-5*60_000},{label:'Two days ago',at:START-2*DAY},{label:'40 days ago',at:START-40*DAY}];
+/**
+ * Today in the person's time zone (`ctx.today()`, `preferences.timeZone`) and the SDK's date
+ * formatters for text a plugin writes itself (lines, toasts, files). On screens, typed values are
+ * better: ToolBelt formats those.
+ */
+function todayCard(today:string,p:Preferences):Node{
+ const parts=localDateParts(today);
+ return {type:'card',id:'formats-today',title:'Today, in your time zone',
+  description:'ctx.today() counts today in the time zone you picked in Settings → Language & region, not the Mac’s. The SDK’s formatters write dates for text SDK Explorer sends itself.',
+  children:[{type:'details',items:[
+   {label:'Time zone',value:p.timeZone,mono:true},
+   {label:'ctx.today()',value:today,mono:true},
+   {label:'formatMonthDay(today)',value:formatMonthDay(today,p)},
+   {label:'formatWeekdayDate(today)',value:formatWeekdayDate(today,p)},
+   {label:'formatWeekdayDate(today, true)',value:formatWeekdayDate(today,p,true)},
+   {label:'formatMonth(today)',value:parts?formatMonth(parts):today},
+   {label:'formatTimeOfDay(9, 30)',value:formatTimeOfDay(9,30,p)},
+   {label:'formatDay(40 days ago)',value:formatDay(START-40*DAY,p)},
+   ...STAMPS.map(x=>({label:`formatStamp(${x.label.toLowerCase()})`,value:formatStamp(x.at,p)})),
+  ]}]};
+}
+
 /** The Formats screen's content; `screen()` adds the shared page parts. */
-export function formatsPage(f:FormatsState,capabilities:readonly string[]):Pick<Extract<Node,{type:'page'}>,'summary'|'children'>{
- const typedValues=capabilities.includes('ui.typed-values'),told=capabilities.includes('preferences'),lines=capabilities.includes('ui.lines'),p=f.prefs;
+export function formatsPage(f:FormatsState,capabilities:readonly string[],today:string):Pick<Extract<Node,{type:'page'}>,'summary'|'children'>{
+ const typedValues=capabilities.includes('ui.typed-values'),dateStyles=capabilities.includes('ui.date-styles'),told=capabilities.includes('preferences'),lines=capabilities.includes('ui.lines'),p=f.prefs;
  return {
   summary:typed.text`Rent ${typed.money(RENT.minor,RENT.currency)} due ${typed.date(FIXTURE_DATE)}`,
   children:[
@@ -214,18 +248,24 @@ export function formatsPage(f:FormatsState,capabilities:readonly string[]):Pick<
      ]},
      {type:'text',text:jsonLines('ctx.preferences',p),mono:true,tone:'muted'},
     ]},
+   todayCard(today,p),
    {type:'card',id:'formats-money',title:'Money',
     description:'typed.money(minor, currency): whole minor units of an ISO 4217 currency. Select a row for its details and figures; the Plain form column is what agents read beside it.',
     children:[paymentsTable()]},
    {type:'card',id:'formats-dates',title:'Dates, times and numbers',
+    description:dateStyles?'Day and weekday leave the year out; month shows the month and year alone (ui.date-styles, ToolBelt 0.50.0).':`This ToolBelt lacks ui.date-styles (ToolBelt 0.50.0): the SDK wrote the day, weekday and month styles as text by your preferences before sending them.`,
     children:[{type:'details',items:[
      {label:'typed.date(…, "short")',value:typed.date(FIXTURE_DATE,'short')},
      {label:'typed.date(…) (medium)',value:typed.date(FIXTURE_DATE)},
      {label:'typed.date(…, "long")',value:typed.date(FIXTURE_DATE,'long')},
+     {label:'typed.date(…, "day")',value:typed.date(FIXTURE_DATE,'day')},
+     {label:'typed.date(…, "weekday")',value:typed.date(FIXTURE_DATE,'weekday')},
+     {label:'typed.date(…, "month")',value:typed.date(FIXTURE_DATE,'month')},
      {label:'A date and local time',value:typed.date(`${FIXTURE_DATE}T09:30`)},
      {label:'typed.dateTime(…, "short")',value:typed.dateTime(FIXTURE_AT,'short')},
      {label:'typed.dateTime(…) (medium)',value:typed.dateTime(FIXTURE_AT)},
      {label:'typed.dateTime(…, "long")',value:typed.dateTime(FIXTURE_AT,'long')},
+     {label:'typed.dateTime(…, "weekday")',value:typed.dateTime(FIXTURE_AT,'weekday')},
      {label:'typed.number(1234567.891)',value:typed.number(1234567.891)},
      {label:'typed.number(1234.5, 2)',value:typed.number(1234.5,2)},
      {label:'typed.number(0.5, 3)',value:typed.number(0.5,3)},
@@ -252,7 +292,7 @@ export function formatsPage(f:FormatsState,capabilities:readonly string[]):Pick<
     children:[
      {type:'form',id:'formats-form',fields:formFields(f,typedValues,p)},
      f.received.length
-      ?{type:'list',id:'formats-received',items:f.received.map(r=>({id:`got-${r.seq}`,title:`${r.field}: ${r.shown}`,subtitle:JSON.stringify(r.value),icon:'inbox',metaAt:r.at}))}
+      ?{type:'list',id:'formats-received',items:f.received.map(r=>({id:`got-${r.seq}`,title:`${r.field}: ${r.shown}`,subtitle:JSON.stringify(r.value),subtitleMono:true,icon:'inbox',metaAt:r.at}))}
       :{type:'text',text:'Nothing received yet: change Amount or Distance and leave the field.',tone:'muted'},
     ]},
    {type:'card',id:'formats-fallback',title:'On an older ToolBelt',

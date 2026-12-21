@@ -92,6 +92,19 @@ The **Formats** tab shows typed values (`preferences` and `ui.typed-values`, Too
 dates, numbers and quantities that ToolBelt formats by Settings → Language & region, a money field and a
 number field, and a line formatted with the SDK's `formatMoney` and `formatDateTime` that SDK Explorer
 sends again when the preferences change. Older ToolBelt gets text SDK Explorer formatted.
+Its dates also come without the year, with the weekday, or as a month alone (`ui.date-styles`,
+ToolBelt 0.50.0), and its **Today, in your time zone** card shows `ctx.today()` and the SDK's date
+formatters (`formatMonthDay`, `formatWeekdayDate`, `formatMonth`, `formatTimeOfDay`, `formatDay`,
+`formatStamp`) by your preferences. The money field keeps a currency you pick beside an empty amount.
+
+ToolBelt 0.50.0's phone layouts and keyboard have scenarios of their own. The Tables tab is a screen of
+only tables, ending in **Bills**: its Due column folds under the bill's name when a phone hides it, its
+groups have long names with a total, and its rows carry three to five figures (Water only figures). The
+Gallery's **A table in a card** has no growing column, and a list item's path is set in monospace
+(`subtitleMono`). The Forms tab's **Size** is a segmented control (`ui.segmented-field`; older ToolBelt
+gets a dropdown), and its **Dialogs and the keyboard** card opens Edit payment…, whose long title a
+phone shortens, with a one-line field where Return saves and a free-form and a fixed combobox, and Label
+fixture…, which puts the keyboard on its labels field.
 
 The Actions tab's Results and navigation card also opens a screen by plugin id (`navigate.plugins`, ToolBelt
 0.46.0): **Show on Views by plugin id** names SDK Explorer itself, as another plugin would, and **Show a missing

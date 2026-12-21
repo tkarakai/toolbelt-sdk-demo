@@ -7,7 +7,8 @@ import {expect,test} from 'bun:test';
 import {DEFAULT_PREFERENCES,PERSON,apiServes,facetsProblem,formatDate,formatMoney,isFacets,recordDateOn,type Node,type RecordFacets} from '@toolbelt/sdk';
 import {parsePackageManifest} from '@toolbelt/sdk/package';
 import {ACTIONS,FORMS} from '../src/declarations';
-import {RECORD_EVENTS,addDays,initialRecords,localToday,type RecordsState} from '../src/records';
+import {localToday} from '@toolbelt/sdk';
+import {RECORD_EVENTS,addDays,initialRecords,type RecordsState} from '../src/records';
 import {initialState} from '../src/scenarios';
 import {find,manifest,selfServices,started,type Page} from './host';
 
@@ -123,7 +124,7 @@ test('the linked item reconciles on each change signal: due date, settled, reope
   const s=t.state.records,due=addDays(TODAY,10);
   await t.event(SCREEN,PERSON,'linked-reread',{rowId:'linked'});
   expect(s.linked.item).toEqual({outcome:'open',due});
-  expect(timeline(t.page(SCREEN))[0]).toMatchObject({title:'Automatic · due date',text:`Due date: ${due}, 2 days before “Due” of Rent, next month (SDK Explorer)`,author:'link policy'});
+  expect(timeline(t.page(SCREEN))[0]).toMatchObject({title:'Automatic · due date',text:`Due ${formatDate(due,DEFAULT_PREFERENCES)}: 2 days before “Due” of Rent, next month (SDK Explorer)`,author:'link policy'});
   // Reconciling its own result again changes nothing and notes nothing.
   const entries=s.linked.entries.length;
   await t.event(SCREEN,PERSON,'linked-reread',{rowId:'linked'});
@@ -132,7 +133,7 @@ test('the linked item reconciles on each change signal: due date, settled, reope
   // Paid: settled, with the provider's reason. Reopened (mirror) when the payment is reversed.
   await move(t,'facet-succeed','rent');
   expect(s.linked.item.outcome).toBe('succeeded');
-  expect(s.linked.entries[0]).toMatchObject({kind:'auto',text:'Settled: Rent, next month succeeded (SDK Explorer: paid by bank transfer)'});
+  expect(s.linked.entries[0]).toMatchObject({kind:'auto',text:'Settled: Rent, next month is done (SDK Explorer: paid by bank transfer)'});
   expect(s.linked.memory).toMatchObject({wanted:'succeeded',applied:'succeeded',cause:'status'});
   await move(t,'facet-open','rent');
   expect(s.linked.item.outcome).toBe('open');
@@ -140,19 +141,19 @@ test('the linked item reconciles on each change signal: due date, settled, reope
   // The due date follows the record while the item keeps the policy's date.
   await move(t,'facet-later','rent');
   expect(s.linked.item.due).toBe(addDays(due,7));
-  expect(s.linked.entries[0]!.text).toMatch(/^Due date moved: /);
+  expect(s.linked.entries[0]!.text).toBe(`Due date moved to ${formatDate(addDays(due,7),DEFAULT_PREFERENCES)}: 2 days before “Due” of Rent, next month (SDK Explorer)`);
   // By hand: the policy leaves it alone and says so once.
   await t.event(SCREEN,PERSON,'field',{form:'linked-item',field:'outcome',value:'failed'});
   await t.event(SCREEN,PERSON,'field',{form:'linked-item',field:'due',value:'2030-01-01'});
   expect(s.linked.manual).toEqual({outcome:true,due:true});
   await move(t,'facet-succeed','rent');
   expect(s.linked.item.outcome).toBe('failed');
-  expect(s.linked.entries[0]!.text).toBe('Not changed: Rent, next month succeeded (SDK Explorer: paid by bank transfer); it was set to failed by hand');
+  expect(s.linked.entries[0]!.text).toBe('Not changed: Rent, next month is done (SDK Explorer: paid by bank transfer); it was marked failed by hand');
   await t.event(SCREEN,PERSON,'field',{form:'linked-item',field:'outcome',value:'open'});
   await move(t,'facet-open','rent');
   await move(t,'facet-earlier','rent');
   expect(s.linked.item.due).toBe('2030-01-01');
-  expect(s.linked.entries[0]!.text).toBe(`Deadline moved: ${due}, 2 days before “Due” of Rent, next month (SDK Explorer); kept the date set by hand, 2030-01-01`);
+  expect(s.linked.entries[0]!.text).toBe(`Deadline moved to ${formatDate(due,DEFAULT_PREFERENCES)}: 2 days before “Due” of Rent, next month (SDK Explorer); kept ${formatDate('2030-01-01',DEFAULT_PREFERENCES)}, set by hand`);
   // Deleted: records.get answers null, reconciled as { existence: "deleted" }, which the policy cancels on.
   await move(t,'facet-delete','rent');
   expect(s.linked.item.outcome).toBe('canceled');
@@ -190,7 +191,7 @@ test('the policy is editable, refuses what isn’t a policy, and reconciles at o
   expect(s.linked).toMatchObject({record:'car',policy:{condition:'service-due',mirror:true},item:{outcome:'open'}});
   await move(t,'facet-off','car');
   expect(s.linked.item.outcome).toBe('succeeded');
-  expect(s.linked.entries[0]!.text).toBe('Settled: Service due is off for Car (SDK Explorer: serviced at 60,450 mi)');
+  expect(s.linked.entries[0]!.text).toBe('Settled: Service due no longer applies to Car (SDK Explorer: serviced at 60,450 mi)');
   await move(t,'facet-on','car');
   expect(s.linked.item.outcome).toBe('open');
   // The broken fixture: facetsProblem first, so nothing is reconciled and the card says why.
@@ -215,7 +216,7 @@ test('missed signals: a re-read lands in the same state as following every signa
   expect(s.linked).toMatchObject({missed:true,missedCount:steps.length,item:{outcome:'open'}});
   expect(details(miss.page(SCREEN),'linked')['Missed signals']).toMatch(/^6 ignored since the last read/);
   expect(item(follow.state.records)).toMatchObject({outcome:'open',due:addDays(TODAY,24)});
-  expect(follow.state.records.linked.entries.filter(e=>e.kind==='auto').map(e=>e.text.split(':')[0])).toEqual(['Due date moved','Reopened','Failed','Due date moved','Reopened','Settled','Due date']);
+  expect(follow.state.records.linked.entries.filter(e=>e.kind==='auto').map(e=>e.text.split(':')[0]!.replace(/ (to )?[A-Z][a-z]{2} \d{1,2}, \d{4}$/,''))).toEqual(['Due date moved','Reopened','Failed','Due date moved','Reopened','Settled','Due']);
   await miss.event(SCREEN,PERSON,'linked-reread',{rowId:'linked'});
   expect(item(s)).toEqual(item(follow.state.records));
   expect(s.linked.missedCount).toBe(0);
@@ -235,7 +236,7 @@ test('without services the card reads the fixtures directly, says why, and recon
   await t.event(SCREEN,PERSON,'linked-reread',{rowId:'linked'});
   expect(state.records.linked.item.outcome).toBe('succeeded');
   expect(state.records.linked.lastRead?.result).toMatch(/^the fixtures directly \(no services on this host\) · changed the outcome/);
-  expect(state.records.linked.entries.find(e=>e.kind==='auto')?.text).toBe('Settled: Rent, next month succeeded (SDK Explorer: paid by bank transfer)');
+  expect(state.records.linked.entries.find(e=>e.kind==='auto')?.text).toBe('Settled: Rent, next month is done (SDK Explorer: paid by bank transfer)');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
  }finally{t.host.close();}
 });

@@ -86,7 +86,7 @@ function inViewPage(f:FloatingState,caps:readonly string[]):Node[]{
  const v=f.inView;
  const now:Node=v?{type:'details',items:[{label:'Plugin',value:v.name},{label:'Plugin id',value:v.plugin,mono:true},{label:'Screen',value:v.title},{label:'Screen id',value:v.screen,mono:true}]}
   :{type:'empty',title:'Nothing in view',description:'The main window shows none of a plugin’s screens (Settings, History), or no window is open.',icon:'eye-off'};
- const log:Node=f.inViewLog.length?{type:'list',id:'floating-in-view-log',items:f.inViewLog.map(e=>({id:`in-view-${e.seq}`,title:seen(e.view),...(e.view?{subtitle:`${e.view.plugin} · ${e.view.screen}`}:{}),icon:e.view?'eye':'eye-off',metaAt:e.at}))}
+ const log:Node=f.inViewLog.length?{type:'list',id:'floating-in-view-log',items:f.inViewLog.map(e=>({id:`in-view-${e.seq}`,title:seen(e.view),...(e.view?{subtitle:`${e.view.plugin} · ${e.view.screen}`,subtitleMono:true}:{}),icon:e.view?'eye':'eye-off',metaAt:e.at}))}
   :{type:'text',text:'No change yet.',tone:'muted'};
  // What's in view and its log come first, so both show without scrolling; the how-to closes the page.
  return[now,{type:'text',text:`The last ${IN_VIEW_LOG} changes. Open another plugin, screen or Settings behind this window: floating windows never count.`,tone:'muted'},log,how];

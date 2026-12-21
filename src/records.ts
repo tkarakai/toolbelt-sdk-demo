@@ -16,7 +16,7 @@
 // the outcome and due date it returns with their reason lines, listing its notes and storing the
 // memory. Missed signals ignores signals until the next Re-read, which lands in the same state:
 // reconciling is level-triggered. Without services the card reads the fixtures directly.
-import {DEFAULT_PREFERENCES,formatDate,formatMoney,type Preferences,CLOSED_OUTCOMES,CANCEL_WHEN,InvalidInput,ServiceCallError,facetsProblem,linkPolicyProblem,reconcile,recordDateOn,typed,type Action,type CancelWhen,type ClosedOutcome,type Context,type EventResult,type ItemOutcome,type LinkMemory,type LinkPolicy,type Node,type RecordFacets,type RecordPhase,type RecordStatus,type Row,type ServiceChange,type ServiceDefinition,type ServiceState,type TimelineEntry,lazyPane} from '@toolbelt/sdk';
+import {DEFAULT_PREFERENCES,formatDate,formatMoney,localToday,type Preferences,CLOSED_OUTCOMES,CANCEL_WHEN,InvalidInput,ServiceCallError,facetsProblem,linkPolicyProblem,reconcile,recordDateOn,typed,type Action,type CancelWhen,type ClosedOutcome,type Context,type EventResult,type ItemOutcome,type LinkMemory,type LinkPolicy,type Node,type RecordFacets,type RecordPhase,type RecordStatus,type Row,type ServiceChange,type ServiceDefinition,type ServiceState,type TimelineEntry,lazyPane} from '@toolbelt/sdk';
 
 /** The service SDK Explorer provides with facets on its records, and uses itself. */
 export const RECORDS='records';
@@ -53,8 +53,6 @@ export type RecordsState={/** The person's preferences: the provider writes summ
 type Effects=Pick<Context,'services'|'invalidate'>;
 
 const pad=(n:number)=>String(n).padStart(2,'0');
-/** Today as a local date. */
-export const localToday=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
 /** A local date `n` days from `date`. */
 export const addDays=(date:string,n:number)=>{const [y,m,d]=date.split('-').map(Number);const t=new Date(Date.UTC(y!,m!-1,d!+n));return `${t.getUTCFullYear()}-${pad(t.getUTCMonth()+1)}-${pad(t.getUTCDate())}`;};
 
@@ -202,7 +200,7 @@ export async function reread(s:RecordsState,c:Effects,capabilities:readonly stri
   l.lastRead={at:Date.now(),how,result:`facetsProblem: ${problem}`,tone:'danger'};
   return;
  }
- const r=reconcile(facets as RecordFacets,l.policy,l.memory,{outcome:l.item.outcome,...(l.item.due?{due:l.item.due}:{}),manual:l.manual},{title:answer?.title??f.title,source,today:s.today});
+ const r=reconcile(facets as RecordFacets,l.policy,l.memory,{outcome:l.item.outcome,...(l.item.due?{due:l.item.due}:{}),manual:l.manual},{title:answer?.title??f.title,source,today:s.today,prefs:s.prefs});
  // Changes the policy makes are the plugin's: recorded as automatic, never toasted.
  if(r.outcome){l.item.outcome=r.outcome.to;l.manual.outcome=false;log(l,s,'auto',`Automatic · ${OUTCOME_LABEL[r.outcome.to]} (${r.outcome.rule})`,r.outcome.reason);}
  if(r.due){l.item.due=r.due.to;l.manual.due=false;log(l,s,'auto','Automatic · due date',r.due.reason);}

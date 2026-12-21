@@ -11,6 +11,7 @@ import {linkSearch} from './tag-search';
 import {askClosed,askPreview} from './ask';
 import {RECORDS,recordsChanged,recordsEvent,recordsService,recordsState} from './records';
 import {formatLines,formatsEvent,lineSent,preferencesChanged} from './formats';
+import {keyboardClosed} from './keyboard';
 import {actionsPreview,actionsRevert,instanceClosed,instanceOpened,outcome,recordEvent,revertAnswered} from './actions';
 
 /** A folder in the data folder that snapshots leave out (`history.exclude`): what's in it is rebuilt from the state. */
@@ -57,7 +58,7 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   },
   prepare:async()=>({ready:!state.defer,...(state.defer?{reason:'SDK Explorer simulated unsafe operation. Turn off Defer in Lifecycle.'}:{})}),
   stop(){save();},
-  render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(_c:unknown,view:Parameters<typeof screen>[2])=>screen(id,state,view)])),floating:()=>floating(state.floating,state.hostCapabilities)},
+  render:{...Object.fromEntries(SCREENS.map(id=>[`screen:${id}`,(c:Context,view:Parameters<typeof screen>[2])=>screen(id,state,view,c)])),floating:()=>floating(state.floating,state.hostCapabilities)},
   // The fixture voice (`ui.voice`): counts the audio it hears and plays a tone back. Nothing is kept.
   voice:floatingVoice(state.floating),
   // The screen in view (`in-view`): the floating window's In view page shows it and its last changes.
@@ -74,7 +75,7 @@ export function sdkExplorer(state:State=initialState()):PluginDefinition{
   onPreferences(preferences,c){state.records.prefs=preferences;if(preferencesChanged(state.formats,preferences))pushLines(c);},
   onView(surface,view,c){const r=viewChanged(state,surface,view);c.invalidate('screen:output','screen:lifecycle');return r;},
   onOpen(surface,c,{instance,origin}){instanceOpened(state.actions,surface,instance,origin);c.invalidate('screen:actions');},
-  onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);if(surface==='screen:actions')askClosed(state.ask,instance);c.invalidate('screen:actions');},
+  onClose(surface,c,{instance}){instanceClosed(state.actions,surface,instance);if(surface==='screen:actions')askClosed(state.ask,instance);if(surface==='screen:forms')keyboardClosed(state.keyboard,instance);c.invalidate('screen:actions');},
   // A catalog the plugin searches (`ui.tag-search`): Forms › Links' pickers find fixtures by topic too. Reads only.
   onTagSearch:(catalog,query)=>catalog==='links'?linkSearch(query):null,
   // Approval previews: describes an agent's change before the person allows it. Reads only.
