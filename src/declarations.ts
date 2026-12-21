@@ -128,6 +128,11 @@ export const ACTIONS={
  'linked-reread':{effect:'write',describe:'Reads the linked record again and reconciles the linked item with it'},
  'linked-missed':{effect:'write',describe:'Turns Missed signals on or off: while on, change signals are ignored until the next Re-read'},
  'linked-reset':{effect:'write',describe:'Starts the link over: a fresh item, the record’s default policy and an empty memory'},
+ // Forms, Dialogs and the keyboard card: two fixture dialogs, each instance's draft saved only in memory.
+ 'kbd-payment-open':{effect:'view',describe:'Opens the Edit payment dialog in this instance'},
+ 'kbd-payment-save':{effect:'write',describe:'Keeps the Edit payment dialog’s fixture payment (name, payee, category, note) in memory'},
+ 'kbd-labels-open':{effect:'view',describe:'Opens the Label fixture dialog in this instance, its Labels field focused'},
+ 'kbd-labels-save':{effect:'write',describe:'Keeps the Label fixture dialog’s fixture labels in memory'},
  // Formats (Language & region): the formatted line in the menu bar popover.
  'formats-line':{effect:'write',describe:'Sends or clears a line written with formatMoney and formatDateTime, sent again when the preferences change'},
  // Floating window: agents act on screens only, so these are the person's (`agent: false` keeps
@@ -174,6 +179,9 @@ export const FORMS={
  'linked-item':{effect:'write',fields:{outcome:{describe:'open, succeeded (Done), failed or canceled (Dropped), set by hand'},due:{describe:'A date, YYYY-MM-DD, set by hand; empty clears it'}}},
  /** The Formats tab's money and number fields: fixtures, kept in memory. */
  'formats-form':{effect:'write',fields:{amount:{describe:'An amount and currency (EUR, USD, GBP, JPY, HUF or KWD), such as "1234.50 EUR". Fixture only.'},distance:{describe:'A distance in km, 0 to 1000, one decimal. Fixture only.'}}},
+ /** The Edit payment and Label fixture dialogs' drafts, per instance until Save. */
+ 'kbd-payment-form':{effect:'view'},
+ 'kbd-labels-form':{effect:'view'},
  /** The Delete project dialog's question: a draft until Delete project. */
  'ask-form':{effect:'view'},
 } satisfies Record<string,FormDeclaration>;

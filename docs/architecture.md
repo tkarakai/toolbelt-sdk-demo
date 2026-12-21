@@ -20,6 +20,8 @@ installation, process lifecycle, rendering and native surfaces.
 | `src/services.ts` | The Services screen (`services`): the echo service SDK Explorer provides, its calls to it and to services it can't use, what echo keeps per caller, and the change signals it sends and hears (`services.changes`) |
 | `src/records.ts` | The Records screen (record facets): the `records` service and its fixtures, the moves between states, the linked item's link policy, `reconcile` and memory, and its timeline |
 | `src/formats.ts` | The Formats screen (`preferences`, `ui.typed-values`): typed values in each place, the money and number fields, the preferences card and its formatted line |
+| `src/bills.ts` | The Tables tab's Bills table (a folding column, group totals, 3–5 row stats, a stats-only row) and the Gallery's ledger card (a table in a card with no growing column) |
+| `src/keyboard.ts` | The Forms tab's Dialogs and the keyboard card: the Edit payment and Label fixture dialogs, their per-instance drafts and events |
 | `src/scenarios.ts` | Scenario trees, fixture state, event handling and exhaustive node map |
 | `src/migrate.ts` | Retry-safe schema-1 data initialization |
 | `toolbelt.json` | Stable identity, compatibility, capabilities, screens, assets and migration |
@@ -177,7 +179,15 @@ and counts `onPreferences`, which stores the new preferences and re-sends the fo
 with `formatMoney` and `formatDateTime`); the SDK redraws open screens itself. The money and number
 fields need `ui.typed-values`; without it they are text fields that `formatsEvent` reads with
 `parseMoney` and `parseNumber` by `ctx.preferences`. Both refuse values out of range with
-`InvalidInput` and toast the exact value received.
+`InvalidInput` and toast the exact value received. When the person picks a currency beside an empty
+amount, the `field` event carries it as `currency` (ToolBelt 0.50.0); `formatsEvent` keeps it in
+`FormatsState.currency` and renders the field with it.
+
+Renders take the context: `screen()` dates its fixtures with `ctx.today()`, the person's today in
+`preferences.timeZone` (tests without a context use `localToday()`). The Today card shows it and the
+SDK's date formatters by the preferences. Typed dates in the `day`, `weekday` and `month` styles need
+`ui.date-styles`; the SDK writes them as text for older hosts. `reconcile` gets `prefs` from the
+records state, which `start` and `onPreferences` keep, so reason lines write dates the person's way.
 
 ## Views and instances
 

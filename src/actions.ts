@@ -181,7 +181,7 @@ function eventsTable(log:EventRecord[]):Node{
 }
 
 function instancesList(a:ActionsState):Node{
- const items=Object.entries(a.instances).flatMap(([surface,of])=>Object.entries(of).map(([instance,origin])=>({id:`${surface} ${instance}`,title:surface,subtitle:instance,icon:origin==='agent'?'bot':'user',meta:origin})));
+ const items=Object.entries(a.instances).flatMap(([surface,of])=>Object.entries(of).map(([instance,origin])=>({id:`${surface} ${instance}`,title:surface,subtitle:instance,subtitleMono:true,icon:origin==='agent'?'bot':'user',meta:origin})));
  return {type:'list',id:'act-instances',items,empty:{title:'Nothing open',description:'Instances appear as they open.',icon:'app-window'}};
 }
 

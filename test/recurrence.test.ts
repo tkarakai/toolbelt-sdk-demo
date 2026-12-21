@@ -4,11 +4,11 @@ import {expect,test} from 'bun:test';
 import {PERSON} from '@toolbelt/sdk';
 import {validateTree} from '@toolbelt/sdk/validation';
 import {FORMS} from '../src/declarations';
-import {occurrences,type Recurrence} from '@toolbelt/sdk';
-import {initialState,repeatField,SETTLED,today} from '../src/scenarios';
+import {localToday,occurrences,type Recurrence} from '@toolbelt/sdk';
+import {initialState,repeatField,SETTLED} from '../src/scenarios';
 
 /** What the description says comes next: the rule's next three dates after today, counted from Due. */
-const next=`Every Monday. Next: ${occurrences({freq:'weekly',interval:1,byDay:[{day:'mo'}]} satisfies Recurrence,'2026-11-20T14:30',{after:today(),limit:3}).map(d=>d.slice(0,10)).join(', ')}`;
+const next=`Every Monday. Next: ${occurrences({freq:'weekly',interval:1,byDay:[{day:'mo'}]} satisfies Recurrence,'2026-11-20T14:30',{after:localToday(),limit:3}).map(d=>d.slice(0,10)).join(', ')}`;
 import {find,manifest,started} from './host';
 
 const ALL=[...manifest.capabilities.required,...manifest.capabilities.optional];

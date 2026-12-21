@@ -59,7 +59,7 @@ test('typed values stand in every place a screen shows text, with one composite 
    {typed:'quantity',value:42.195,unit:'km',decimals:1},{typed:'quantity',value:21.5,unit:'°C'},{typed:'quantity',value:100,unit:'km/h',decimals:0},{typed:'quantity',value:5,unit:'km',fixed:true}]);
   expect(find(tree,'card','formats-about').children.find(n=>n.type==='text')).toMatchObject({text:{typed:'text'}});
   const dates=find(tree,'card','formats-dates').children[0] as Extract<Node,{type:'details'}>;
-  expect(dates.items.map(i=>(i.value as {typed:string,style?:string}).style??(i.value as {typed:string}).typed)).toEqual(['short','date','long','date','short','datetime','long','number','number','number']);
+  expect(dates.items.map(i=>(i.value as {typed:string,style?:string}).style??(i.value as {typed:string}).typed)).toEqual(['short','date','long','day','weekday','month','date','short','datetime','long','weekday','number','number','number']);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
  }finally{t.host.close();}
 });

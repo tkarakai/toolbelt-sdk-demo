@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Built with ToolBelt SDK 0.39.0 (was 0.38.0); the minimum ToolBelt version is still 0.20.0, and the new capabilities `ui.segmented-field` and `ui.date-styles` are optional.
+- The Forms tab's **Size** is a segmented control (ToolBelt 0.50.0): Small, Medium or Large, picked with a click or the arrow keys. Older ToolBelt shows a dropdown.
+- A new **Dialogs and the keyboard** card on the Forms tab: **Edit payment…** has a long title, a one-line Name where Return saves, a Payee you can type to search or fill in yourself, a fixed Category and a Note where Return starts a new line; **Label fixture…** puts the keyboard on its Labels field.
+- The Formats tab shows dates without the year, with the weekday and as a month alone, and a **Today, in your time zone** card with the SDK's date formatters. The Amount field keeps a currency you pick before typing an amount.
+- The Tables tab ends with **Bills**: on a phone, Due moves under the bill's name, each group's total sits beside its long name, and a bill's three to five figures fill its details, also for Water, which has only figures. The Gallery has **A table in a card**, a ledger that fills its card.
+- Paths, ids and JSON in list subtitles are set in monospace (ToolBelt 0.50.0 sets other subtitles in the body font). The Linked item's reason lines write dates your way, such as "Due 31 Dec 2026" in Germany.
 
 ## 0.18.0 — 2026-12-21
 - Built with ToolBelt SDK 0.38.0 (was 0.35.0); the minimum ToolBelt version is still 0.20.0. With eleven screens, SDK Explorer lists its tabs in a sidebar (`tabs: "sidebar"`), a list on a phone.
