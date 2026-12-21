@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.19.0 — 2026-12-21
 - Built with ToolBelt SDK 0.39.0 (was 0.38.0); the minimum ToolBelt version is still 0.20.0, and the new capabilities `ui.segmented-field` and `ui.date-styles` are optional.
 - The Forms tab's **Size** is a segmented control (ToolBelt 0.50.0): Small, Medium or Large, picked with a click or the arrow keys. Older ToolBelt shows a dropdown.
 - A new **Dialogs and the keyboard** card on the Forms tab: **Edit payment…** has a long title, a one-line Name where Return saves, a Payee you can type to search or fill in yourself, a fixed Category and a Note where Return starts a new line; **Label fixture…** puts the keyboard on its Labels field.
