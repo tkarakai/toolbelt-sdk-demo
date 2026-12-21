@@ -15,7 +15,7 @@ test('the manifest speaks protocol 3 and every screen has a declared view',async
   expect(hello.protocol).toBe(3);
   expect(Object.keys(hello.declarations.views).sort()).toEqual(SCREENS.map(id=>`screen:${id}`).sort());
   expect(hello.declarations.views['screen:views']).toEqual({search:true,filters:{status:['open','doing'],'label-area':[]},sort:{'view-tasks':{key:'due',desc:false}},controls:{due:'any'},arrange:{order:['status','label-area'],grouped:['status']},options:{filters:{status:['open','doing','blocked','done'],'label-area':['Docs','Build','Design']},controls:{due:['any','week','overdue']}}});
- }finally{host.close();}
+ }finally{await host.close();}
 });
 
 test('the SDK fills the Views page from the declared defaults',async()=>{
@@ -36,7 +36,7 @@ test('the SDK fills the Views page from the declared defaults',async()=>{
   expect(tasks.rows.map(r=>r.id)).toEqual(ongoing.map(x=>x.id));
   expect(tasks.rows.every(r=>Array.isArray(r.group)&&r.group.length===1)).toBe(true);
   expect(JSON.stringify(p)).toContain('Rendering for person');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('search, filter, sort, choice and arrangement events are applied by the SDK, not onEvent',async()=>{
@@ -69,7 +69,7 @@ test('search, filter, sort, choice and arrangement events are applied by the SDK
   await t.open('screen:forms');
   await t.event('screen:forms',PERSON,'field',{form:'preferences',field:'name',value:'Grace'});
   expect(t.state.fields.name).toBe('Grace');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Tables search, filter, sort and toolbar control are SDK-owned too',async()=>{
@@ -85,7 +85,7 @@ test('Tables search, filter, sort and toolbar control are SDK-owned too',async()
   const table=t.table(p,'capability-table');
   expect(table.sort).toEqual({key:'value',desc:true});expect(table.rows.map(r=>r.id)).toEqual(['plain']);
   expect(t.state.fields['fixture-scope']).toBeUndefined();
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('agent instances render independently and never change the person\'s view',async()=>{
@@ -112,7 +112,7 @@ test('agent instances render independently and never change the person\'s view',
   await t.host.setView('screen:views',PERSON,{search:'palette',controls:{due:'any'}});
   expect(t.page('screen:views').search?.query).toBe('palette');
   expect(t.page('screen:views','agent:one').search?.query).toBe('guide');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('label filters come from data and are declared again when they change',async()=>{
@@ -145,7 +145,7 @@ test('label filters come from data and are declared again when they change',asyn
   for(let i=0;i<4;i++)await t.event('screen:views',PERSON,'remove-label');
   expect(card(t.page('screen:views')).actions?.find(a=>a.id==='remove-label')?.disabled).toBe(true);
   expect(t.page('screen:views').filters?.map(f=>f.id)).toEqual(['status']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('every screen renders a valid tree for the person and for an agent',async()=>{
@@ -156,5 +156,5 @@ test('every screen renders a valid tree for the person and for an agent',async()
   // Every action and form the trees use is declared, and every message passes the host's checks.
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
   expect(Object.keys(declarations(t.state))).toEqual(SCREENS.map(id=>`screen:${id}`));
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

@@ -55,7 +55,7 @@ test('with navigate.plugins: Show on Views by plugin id names SDK Explorer, and 
   const agent=await t.event('screen:actions','agent:s1:actions','go-views-plugin',{});
   expect(agent.navigations).toEqual([{screen:'views',select:'t2',plugin:PLUGIN_ID}]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without navigate.plugins: the actions are disabled, say what they need, send nothing and toast the fallback',async()=>{
@@ -74,7 +74,7 @@ test('without navigate.plugins: the actions are disabled, say what they need, se
   expect(t.host.messages.filter(m=>m.type==='navigate')).toEqual([]);
   // Navigating within SDK Explorer needs only `navigate`.
   expect((await t.event('screen:actions',PERSON,'go-views',{})).navigations).toEqual([{screen:'views',select:'t2'}]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 const typeField=(t:Awaited<ReturnType<typeof started>>)=>{const f=find(t.page('screen:forms'),'form','preferences').fields.find(x=>x.id==='type');if(f?.type!=='tags')throw Error('Missing the Type field');return f;};
@@ -94,5 +94,5 @@ test('Forms › Type is a required tags field: a type is always set, changed by 
   expect(other.error).toContain('Type takes one of Bug, Feature, Chore');
   expect(typeField(t).value).toEqual([{key:'type',value:'Bug'}]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

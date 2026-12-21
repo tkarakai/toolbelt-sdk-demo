@@ -49,7 +49,7 @@ test('the buttons notify echo’s consumers with fixture ids, none, or twice at 
   // Sent from an event, not a call: nobody hears these as theirs.
   expect(t.host.serviceNotifies.some(n=>n.answering)).toBe(false);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('echo tells only its caller that its record changed, from inside the method, so it is marked answering',async()=>{
@@ -61,7 +61,7 @@ test('echo tells only its caller that its record changed, from inside the method
   // A refused call changes nothing, so it notifies nothing.
   await t.host.call('echo','echo',{text:42},{caller:SCRATCH});
   expect(t.host.serviceNotifies).toHaveLength(1);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Call echo makes a change SDK Explorer hears as yours; the tab lists what it hears, newest first',async()=>{
@@ -94,7 +94,7 @@ test('Call echo makes a change SDK Explorer hears as yours; the tab lists what i
   // Hearing a change isn't an event: no toast, no navigation.
   expect(t.host.messages.filter(m=>m.type==='toast'||m.type==='navigate')).toEqual([]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without services.changes the buttons are disabled and say what they need; notify sends nothing and echo still answers',async()=>{
@@ -115,5 +115,5 @@ test('without services.changes the buttons are disabled and say what they need; 
   p=t.page(SCREEN);
   expect(heard(p)).toEqual([]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

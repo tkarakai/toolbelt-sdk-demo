@@ -106,6 +106,14 @@ gets a dropdown), and its **Dialogs and the keyboard** card opens Edit paymentâ€
 phone shortens, with a one-line field where Return saves and a free-form and a fixed combobox, and Label
 fixtureâ€¦, which puts the keyboard on its labels field.
 
+ToolBelt 0.51.0's additions are in **Bills** too. **Mobile phone** is overdue: its Due date is red, and
+stays red when a phone folds it under the name. Its details drawer has buttons that write their names
+(`showLabel`, `ui.section-button-label`; older ToolBelt shows the icons alone): **Pay now**, filled as
+its section's main action, and **Remind me**, outlined, both beside their section titles on a phone, and
+**Pay by bank transfer instead**, long enough to move under its title there. Bills has no expand arrows
+or unread dots, so a phone draws its rows at full width, beside the queue that keeps room for its unread
+dot. The tests await the fake host's `close()`, which runs SDK Explorer's `stop` before the next test.
+
 The Actions tab's Results and navigation card also opens a screen by plugin id (`navigate.plugins`, ToolBelt
 0.46.0): **Show on Views by plugin id** names SDK Explorer itself, as another plugin would, and **Show a missing
 plugin** names a plugin nobody has, so ToolBelt logs why and nothing moves. Older ToolBelt disables both.

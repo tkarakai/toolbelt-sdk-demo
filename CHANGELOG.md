@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Built with ToolBelt SDK 0.40.0 (was 0.39.0); the minimum ToolBelt version is still 0.20.0, and the new capability `ui.section-button-label` is optional.
+- The Tables tab's **Bills** has an overdue **Mobile phone** bill. Its Due date is red, and on ToolBelt 0.51.0 stays red when a phone moves it under the bill's name. Its details have buttons that show their names: **Pay now** (filled; then **Mark unpaid**), **Remind me** (outlined; then **Cancel reminder**) and **Pay by bank transfer instead**, which copies a fixture account number and, on a phone, moves under its section's title. Nothing is paid or scheduled. Older ToolBelt shows the icons alone.
+- On a phone, Bills uses the full width: it has no expand arrows or unread dots, so ToolBelt 0.51.0 starts its rows at the edge, while the queue above keeps room for its unread dot.
 
 ## 0.19.0 — 2026-12-21
 - Built with ToolBelt SDK 0.39.0 (was 0.38.0); the minimum ToolBelt version is still 0.20.0, and the new capabilities `ui.segmented-field` and `ui.date-styles` are optional.

@@ -61,7 +61,7 @@ test('typed values stand in every place a screen shows text, with one composite 
   const dates=find(tree,'card','formats-dates').children[0] as Extract<Node,{type:'details'}>;
   expect(dates.items.map(i=>(i.value as {typed:string,style?:string}).style??(i.value as {typed:string}).typed)).toEqual(['short','date','long','day','weekday','month','date','short','datetime','long','weekday','number','number','number']);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('shown() reads them by the person’s region, and a change in Settings redraws the screen and re-sends the line',async()=>{
@@ -93,7 +93,7 @@ test('shown() reads them by the person’s region, and a change in Settings redr
   await t.event(SCREEN,PERSON,'formats-line',{rowId:'formats-prefs'});
   expect(t.host.lines.some(l=>l.id==='fmt-rent')).toBe(false);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the money and number fields send exact values, which a toast repeats, and out-of-range values are refused',async()=>{
@@ -115,7 +115,7 @@ test('the money and number fields send exact values, which a toast repeats, and 
   expect(await fill('amount',{minor:100,currency:'CHF'})).toMatchObject({error:expect.stringContaining('EUR, USD, GBP, JPY, HUF, KWD')});
   expect(find(t.page(SCREEN),'list','formats-received').items.map(i=>i.title)).toEqual(['Distance: empty',`Distance: ${formatNumber(12.5,{region:'DE'},1)} km`,`Amount: ${formatMoney({minor:-123450,currency:'USD'},{region:'DE'})}`]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.typed-values the SDK sends text formatted by ctx.preferences, and the fields are text SDK Explorer reads itself',async()=>{
@@ -136,7 +136,7 @@ test('without ui.typed-values the SDK sends text formatted by ctx.preferences, a
   await t.open('screen:records');
   expect(find(t.page('screen:records'),'form','link-policy').fields.find(f=>f.id==='days')).toMatchObject({type:'text'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('preferences: null (not told): ctx.preferences is US English at the process’s time zone, onPreferences never runs, and the host still formats typed values',async()=>{
@@ -155,5 +155,5 @@ test('preferences: null (not told): ctx.preferences is US English at the process
   // Typed values are still the host's to format: the person reads them by their region.
   expect(text(t.host.shown(SCREEN))).toContain(formatMoney(RENT,{region:'DE'}));
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

@@ -20,11 +20,11 @@ test('Mark done on items already done answers unchanged, records nothing, and th
   const real=await t.event('screen:actions',PERSON,'items-done',{rowIds:['i1','i3']});
   expect(real.unchanged).toBeUndefined();expect(real.data).toEqual({done:1});expect(real.records.length).toBe(1);
   expect(JSON.stringify(find(t.page('screen:actions'),'card','results'))).toContain('unchanged (already so)');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
  // Hosts without event.unchanged read it as plain handled.
  const u=await started(undefined,undefined,without('event.unchanged'));
  try{const r=await u.event('screen:actions',PERSON,'item-done',{rowId:'i3'});expect(r.handled).toBe(true);expect(r).not.toHaveProperty('unchanged');}
- finally{u.host.close();}
+ finally{await u.host.close();}
 });
 
 test('a pasted list adds an item per line, keeping indents; older hosts get a one-line composer',async()=>{
@@ -41,11 +41,11 @@ test('a pasted list adds an item per line, keeping indents; older hosts get a on
   // At most 20 items from one paste.
   await t.event('screen:actions',PERSON,'add-lines',{composer:'items-paste',text:Array.from({length:30},(_,i)=>`Line ${i}`).join('\n')});
   expect(t.state.actions.items.length).toBe(6+20);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
  const u=await started(undefined,undefined,without('ui.composer-lines'));
  try{await u.open('screen:actions');const c=find(u.page('screen:actions'),'composer','items-paste');expect(c.single).toBe(true);expect(c).not.toHaveProperty('lines');}
- finally{u.host.close();}
+ finally{await u.host.close();}
  const v=await started(undefined,undefined,without('ui.composer','ui.composer-lines'));
  try{await v.open('screen:actions');expect(JSON.stringify(v.page('screen:actions'))).not.toContain('items-paste');}
- finally{v.host.close();}
+ finally{await v.host.close();}
 });

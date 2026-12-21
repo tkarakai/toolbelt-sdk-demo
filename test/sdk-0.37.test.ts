@@ -66,7 +66,7 @@ test('records answers each fixture with valid facets of every kind, null once de
   expect(bad).toMatchObject({ok:false,error:{code:'invalid'}});
   const list=await t.host.call('records','list',{},{caller:SCRATCH});
   expect(list.ok&&(list.data as Answer[]).map(r=>r.id)).toEqual(['rent','passport','birthday','car','lease','broken']);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the Facets card moves records between any two states and notifies records’ consumers with the id',async()=>{
@@ -114,7 +114,7 @@ test('the Facets card moves records between any two states and notifies records�
   expect(t.host.serviceNotifies.at(-1)).toEqual({service:'records'});
   expect((await get(t,'rent'))!.facets.status!.state).toBe('open');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the linked item reconciles on each change signal: due date, settled, reopened, a note for a change by hand, canceled when deleted',async()=>{
@@ -169,7 +169,7 @@ test('the linked item reconciles on each change signal: due date, settled, reope
   expect(details(p,'linked-memory')).toMatchObject({wanted:expect.stringMatching(/^canceled · /),applied:expect.stringMatching(/^canceled · /),cause:expect.stringMatching(/^existence · /)});
   expect(t.host.messages.filter(m=>m.type==='toast')).toEqual([]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the policy is editable, refuses what isn’t a policy, and reconciles at once; the car’s condition opens and settles it',async()=>{
@@ -200,7 +200,7 @@ test('the policy is editable, refuses what isn’t a policy, and reconciles at o
   expect(s.linked.entries[0]).toMatchObject({kind:'read',title:'Not reconciled'});
   expect(s.linked.item.outcome).toBe('open');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('missed signals: a re-read lands in the same state as following every signal (level-triggered)',async()=>{
@@ -220,7 +220,7 @@ test('missed signals: a re-read lands in the same state as following every signa
   await miss.event(SCREEN,PERSON,'linked-reread',{rowId:'linked'});
   expect(item(s)).toEqual(item(follow.state.records));
   expect(s.linked.missedCount).toBe(0);
- }finally{follow.host.close();miss.host.close();}
+ }finally{await follow.host.close();await miss.host.close();}
 });
 
 test('without services the card reads the fixtures directly, says why, and reconciles the same',async()=>{
@@ -238,7 +238,7 @@ test('without services the card reads the fixtures directly, says why, and recon
   expect(state.records.linked.lastRead?.result).toMatch(/^the fixtures directly \(no services on this host\) · changed the outcome/);
   expect(state.records.linked.entries.find(e=>e.kind==='auto')?.text).toBe('Settled: Rent, next month is done (SDK Explorer: paid by bank transfer)');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('summaries follow the person’s region, and a change of preferences redraws them',async()=>{
@@ -250,7 +250,7 @@ test('summaries follow the person’s region, and a change of preferences redraw
   await t.host.preferences({region:'US'});
   expect((await get(t,'passport'))!.facets.summary).toBe('Valid until Jun 1, 2031');
   expect(JSON.stringify(t.page(SCREEN))).toContain('Valid until Jun 1, 2031');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('fixtures are dated from today; a new link starts with the record’s default policy and an empty memory',()=>{

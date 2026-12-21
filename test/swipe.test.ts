@@ -53,7 +53,7 @@ test('the Actions tab draws the swipe table: actions with sides, rows offering t
   const card=JSON.stringify(find(page,'card','swipe'));
   expect(card).toContain('Touch screens only');expect(card).toContain('a full swipe only reveals it');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('a swipe sends the row action’s usual event: rows move on, and only offered actions count',async()=>{
@@ -78,7 +78,7 @@ test('a swipe sends the row action’s usual event: rows move on, and only offer
   await t.event(SCREEN,PERSON,'swipe-restore',{rowId:'swipe'});
   expect(table(t.page(SCREEN)).rows.map(r=>[r.id,r.cells.state])).toEqual(initialSwipe().items.map(x=>[x.id,expect.anything()]));
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('older hosts get the same actions in the row menu and a line saying what swiping needs',async()=>{
@@ -89,5 +89,5 @@ test('older hosts get the same actions in the row menu and a line saying what sw
   expect(card.description).toContain('needs ui.row-swipe, ToolBelt 0.41.0 or newer');
   expect(table(t.page(SCREEN)).actions?.length).toBe(SWIPE_ACTIONS.length);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

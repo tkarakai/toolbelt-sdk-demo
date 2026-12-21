@@ -49,7 +49,7 @@ test('a change, an addition and a removal on the pane’s fields, and a removal 
   await t.event('screen:actions',AGENT,'item-clear-note',{rowId:'i1'});
   expect(t.state.actions.items.slice(0,2).map(i=>[i.priority,i.note])).toEqual([['high',''],['high',FIXTURE_NOTE]]);
   expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('marks on rows that aren’t on screen carry text, so ToolBelt lists them under the prose',async()=>{
@@ -61,7 +61,7 @@ test('marks on rows that aren’t on screen carry text, so ToolBelt lists them u
   expect(p.text!.length).toBeLessThanOrEqual(PREVIEW_LIMITS.text);
   const r=await t.event('screen:actions',PERSON,'add-three',{rowId:'effects'});
   expect(r.data).toEqual({ids:['i4','i5','i6']});
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('declines: a reason when the payload can’t be described, null for no preview, and an answer too late',async()=>{
@@ -85,5 +85,5 @@ test('declines: a reason when the payload can’t be described, null for no prev
   for(const id of ['preview-decline','preview-slow','preview-none'])expect(await t.event('screen:actions',AGENT,id,{rowId:'previews'})).toMatchObject({handled:true,data:{runs:1}});
   await t.open('screen:actions');
   expect(JSON.stringify(find(t.page('screen:actions'),'card','previews'))).toContain('ran 1×');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 },15_000);

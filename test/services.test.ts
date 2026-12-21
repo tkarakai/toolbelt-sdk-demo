@@ -45,7 +45,7 @@ test('echo answers each caller with its text and the caller ToolBelt said, and k
   // Refused calls change nothing.
   expect(callers(t.page(SCREEN)).find(r=>r.id.endsWith('/scratch-consumer'))!.cells.calls).toBe(2);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('forget deletes what echo keeps for that caller only, and the tab says Forgotten',async()=>{
@@ -64,7 +64,7 @@ test('forget deletes what echo keeps for that caller only, and the tab says Forg
   expect(await t.host.forget('echo',{plugin:'gone',name:'Gone',repo:'example/gone'})).toEqual({ok:true});
   await t.host.idle();
   expect(find(t.page(SCREEN),'list','echo-forgotten').items[0]!.subtitle).toBe('gone · example/gone · nothing was kept');
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('SDK Explorer calls its own echo: available, the answer with its caller, and each error',async()=>{
@@ -96,7 +96,7 @@ test('SDK Explorer calls its own echo: available, the answer with its caller, an
   // Refused calls aren't counted by echo.
   expect(callers(page)[0]!.cells.calls).toBe(1);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the tab follows what ToolBelt says about echo',async()=>{
@@ -108,7 +108,7 @@ test('the tab follows what ToolBelt says about echo',async()=>{
   expect(t.page(SCREEN).summary).toBe('echo unavailable · 0 calls');
   const r=await t.event(SCREEN,PERSON,'services-echo');
   expect(r.data).toMatchObject({code:'unavailable'});
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without services the tab says what’s needed and every call fails as unavailable',async()=>{
@@ -123,5 +123,5 @@ test('without services the tab says what’s needed and every call fails as unav
   for(const name of SERVICE_EVENTS){const r=await t.event(SCREEN,PERSON,name);expect(r.data).toEqual(NOTIFY_EVENTS.includes(name)?{sent:false}:expect.objectContaining({code:'unavailable'}));}
   expect(t.host.serviceCalls).toEqual([]);expect(t.host.serviceNotifies).toEqual([]);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

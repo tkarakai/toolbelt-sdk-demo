@@ -52,7 +52,7 @@ test('no lines until the person sends them; then one line of every kind, with it
   const card=JSON.stringify(about(t.page(SCREEN)));expect(card).toContain('declared destructive, so ToolBelt drops the button');expect(card).toContain('8 lines, one per open row');
   expect(rows(t.page(SCREEN)).find(r=>r.id==='ln-deploy')!.cells.state).toEqual({text:'In lines',tone:'success'});
   expect(t.host.invalid).toEqual([]);expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Done answers in place with a toast whose Undo reopens the line; Snooze answers without a toast',async()=>{
@@ -74,7 +74,7 @@ test('Done answers in place with a toast whose Undo reopens the line; Snooze ans
   expect(snooze.handled).toBe(true);expect(snooze.toasts).toEqual([]);expect(snooze.navigations).toEqual([]);
   expect(ids(t.host.lines)).not.toContain('ln-deploy');expect(rows(t.page(SCREEN)).find(r=>r.id==='ln-deploy')!.cells.state).toBe('Snoozed');
   expect(t.host.invalid).toEqual([]);expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('a leaves button shows the Lines tab, selects the row and opens the Review dialog for the person',async()=>{
@@ -94,7 +94,7 @@ test('a leaves button shows the Lines tab, selects the row and opens the Review 
   await t.host.line('ln-password','line-review');expect(t.page(SCREEN).dialog?.title).toBe('Fixture update needs an answer');
   await t.event(SCREEN,PERSON,'dialog-close',{dialog:'line-review'});expect(t.page(SCREEN).dialog).toBeUndefined();expect(ids(t.host.lines)).toContain('ln-password');
   expect(t.host.invalid).toEqual([]);expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('rows act like lines; Delete is the row’s only; Clear and Restore replace the set',async()=>{
@@ -114,7 +114,7 @@ test('rows act like lines; Delete is the row’s only; Clear and Restore replace
   // Cleared: changing a fixture sends nothing more.
   const count=t.host.messages.filter(m=>m.type==='lines').length;await t.event(SCREEN,PERSON,'line-snooze',{rowId:'ln-plan'});expect(t.host.messages.filter(m=>m.type==='lines').length).toBe(count);
   expect(t.host.invalid).toEqual([]);expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.lines the tab explains the fallback and sends nothing',async()=>{
@@ -128,5 +128,5 @@ test('without ui.lines the tab explains the fallback and sends nothing',async()=
   await t.event(SCREEN,PERSON,'lines-send');const done=await t.event(SCREEN,PERSON,'line-done',{rowId:'ln-cert'});expect(done.toasts.length).toBe(1);
   expect(t.host.messages.some(m=>m.type==='lines')).toBe(false);expect(t.host.lines).toEqual([]);
   expect(t.host.invalid).toEqual([]);expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });

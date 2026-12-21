@@ -99,7 +99,7 @@ test('the fixture voice counts what it hears, plays a tone back every few second
   expect(t.state.floating.voice).toBeUndefined();
   expect(strip()).toEqual({label:'Talk to the Explorer'});
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('every new floating tree passes the host’s checks',async()=>{
@@ -111,5 +111,5 @@ test('every new floating tree passes the host’s checks',async()=>{
   await t.event('floating',PERSON,'floating-earlier');
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
   expect(chat(t.host.tree('floating')!).messages.length).toBe(EARLIER.length+7);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 },10000);

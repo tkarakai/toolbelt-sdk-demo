@@ -34,7 +34,7 @@ test('the dialog: a subject list, choice cards with nothing picked, a boxed card
   await t.event('screen:actions',AGENT,'field',{form:'ask-form',field:'under',value:'delete'});
   expect(dialogOf(t.page('screen:actions',AGENT)).actions?.[0]?.disabled).toBe(false);
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the approval summary says what was picked and lists the items it reaches, nested by depth',async()=>{
@@ -60,7 +60,7 @@ test('the approval summary says what was picked and lists the items it reaches, 
   // Restore puts it back; restoring again finds nothing to do (event.unchanged).
   expect((await t.event('screen:actions',PERSON,'ask-restore')).unchanged).toBeUndefined();
   expect((await t.event('screen:actions',PERSON,'ask-restore')).unchanged).toBe(true);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('Delete them too deletes the items with the project',async()=>{
@@ -72,7 +72,7 @@ test('Delete them too deletes the items with the project',async()=>{
   await t.event('screen:actions',PERSON,'ask-confirm');
   expect(t.state.ask).toMatchObject({project:null,items:[],last:'#P1 Kitchen fixture deleted · 3 items with it'});
   expect(find(t.page('screen:actions'),'card','ask').actions?.[0]).toMatchObject({id:'ask-open',disabled:true});
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('fallbacks: a plain list, a dropdown with Keep them picked, no boxed card, and the summary as prose or without choices',async()=>{
@@ -92,7 +92,7 @@ test('fallbacks: a plain list, a dropdown with Keep them picked, no boxed card, 
   expect(prose.text).toContain('**Delete: #P1 Kitchen fixture**');
   expect(prose.text).toContain('What happens to the 3 items under it? → Keep them');
   expect(t.host.rejected).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
  // A host with summaries but not their choices gets the summary without them.
  const u=await started(undefined,undefined,without('agent.summary-choices'));
  try{
@@ -100,5 +100,5 @@ test('fallbacks: a plain list, a dropdown with Keep them picked, no boxed card, 
   await u.event('screen:actions',AGENT,'field',{form:'ask-form',field:'under',value:'keep'});
   const p=await u.host.preview('screen:actions','ask-confirm',undefined,{instance:AGENT,agent:'Test Agent'});
   expect(p.summary?.verb).toBe('Delete');expect(p.summary).not.toHaveProperty('choices');
- }finally{u.host.close();}
+ }finally{await u.host.close();}
 });

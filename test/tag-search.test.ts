@@ -21,7 +21,7 @@ test('Links’ catalog says it searches, and the picker’s search finds fixture
   // Too short to ask, or another catalog: nothing.
   expect(await t.host.tagSearch('links','up')).toBeNull();
   expect(t.host.rejected).toEqual([]);expect(t.host.invalid).toEqual([]);
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('without ui.tag-search the catalog is as before and nothing is asked',async()=>{
@@ -30,7 +30,7 @@ test('without ui.tag-search the catalog is as before and nothing is asked',async
   await t.open('screen:forms');
   expect((t.page('screen:forms').tagCatalogs as any).links.search).toBeUndefined();
   expect(await t.host.tagSearch('links','tidy up')).toBeNull();
- }finally{t.host.close();}
+ }finally{await t.host.close();}
 });
 
 test('the topics rank each fixture once',()=>{
