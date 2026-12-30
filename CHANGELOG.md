@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.20.1 — 2026-12-30
 - Rebuilt with updated development dependencies (Bun types 1.5, TypeScript 7.1). What SDK Explorer does is unchanged.
 
 ## 0.20.0 — 2026-12-21
