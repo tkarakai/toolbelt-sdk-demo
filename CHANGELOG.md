@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Rebuilt with updated development dependencies (Bun types 1.5, TypeScript 7.1). What SDK Explorer does is unchanged.
 
 ## 0.20.0 — 2026-12-21
 - Built with ToolBelt SDK 0.40.0 (was 0.39.0); the minimum ToolBelt version is still 0.20.0, and the new capability `ui.section-button-label` is optional.
